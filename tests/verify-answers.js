@@ -13,6 +13,7 @@ function toJs(cs) {
     .replace(/Console\.Write\((.*)\);/g, '__out += String($1);')
     .replace(/\.Length/g, '.length')
     .replace(/n \/ 10/g, 'Math.trunc(n / 10)')
+    .replace(/(?<!\(double\))\bsum \/ a\.length/g, 'Math.trunc(sum / a.length)')
     .replace(/\(double\)/g, '');
   return j;
 }

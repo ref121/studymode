@@ -1,5 +1,6 @@
 /* StudyMode – CS10: מערכים (P07) ומחרוזות
-   כל התוכן של היחידה: שיעורים, מאגר שאלות, כרטיסיות ומחוללי תרגול. */
+   כל התוכן של היחידה: שיעורים, מאגר שאלות, כרטיסיות ומחוללי תרגול.
+   שאלה חדשה? הוסיפו לה added: 'YYYY-MM-DD' והיא תופיע 21 יום בכרטיס "✨ חדש!" במסך הבית. */
 (function () {
   'use strict';
 
@@ -394,6 +395,24 @@
     { id: 'g-rev', title: 'הדפסה הפוכה', make() {
       const v = arr(rnd(4, 5), 1, 30);
       return { type: 'output', topic: T.arrays, hint: 'הקלידו בדיוק, כולל הפסיקים.', code: `int[] a = ${lit(v)};\nfor (int i = a.Length - 1; i >= 0; i--)\n{\n    Console.Write(a[i] + ",");\n}`, answer: v.slice().reverse().join(',') + ',', explain: 'מהאינדקס האחרון אל 0.' };
+    } },
+    { id: 'g-avg', title: 'ממוצע', make() {
+      const v = arr(4, 50, 100); const s = v.reduce((x, y) => x + y, 0); const cast = Math.random() < 0.6;
+      const r = cast ? s / 4 : Math.trunc(s / 4);
+      return { type: 'output', topic: T.arrays, code: `int[] a = ${lit(v)};\nint sum = 0;\nfor (int i = 0; i < a.Length; i++)\n{\n    sum = sum + a[i];\n}\ndouble avg = ${cast ? '(double)sum' : 'sum'} / a.Length;\nConsole.WriteLine(avg);`, answer: String(r),
+        explain: cast ? `${s} / 4 = ${r}` : `בלי (double) זה חילוק שלם: ${s} / 4 = ${r}` };
+    } },
+    { id: 'g-last', title: 'מהסוף', make() {
+      const v = arr(rnd(4, 6), 1, 40); const k = rnd(1, 3);
+      return { type: 'output', topic: T.arrays, code: `int[] a = ${lit(v)};\nConsole.WriteLine(a[a.Length - ${k}]);`, answer: String(v[v.length - k]), explain: `a.Length הוא ${v.length}, ולכן זה a[${v.length - k}].` };
+    } },
+    { id: 'g-digits', title: 'מערך מונים', make() {
+      const n = rnd(1000, 99999); const ds = String(n).split(''); const d = +pick(ds); const c = ds.filter((x) => +x === d).length;
+      return { type: 'output', topic: T.arrays, code: `int[] count = new int[10];\nint n = ${n};\nwhile (n > 0)\n{\n    count[n % 10]++;\n    n = n / 10;\n}\nConsole.WriteLine(count[${d}]);`, answer: String(c), explain: `הספרה ${d} מופיעה ב־${n} ${c === 1 ? 'פעם אחת' : c + ' פעמים'}.` };
+    } },
+    { id: 'g-revstr', title: 'היפוך מחרוזת', make() {
+      const w = pick(['code', 'array', 'loop', 'index', 'level', 'stats', 'drawer', 'pixel', 'robot', 'tiger']);
+      return { type: 'output', topic: T.strings, code: `string s = "${w}";\nstring r = "";\nfor (int i = s.Length - 1; i >= 0; i--)\n{\n    r = r + s[i];\n}\nConsole.WriteLine(r);`, answer: w.split('').reverse().join(''), explain: 'מוסיפים את התווים מהסוף להתחלה.' };
     } },
     { id: 'g-char', title: 'ספירת תו', make() {
       const w = pick(['banana', 'mississippi', 'abracadabra', 'programming', 'letter', 'assessment', 'coffee', 'lemon']);

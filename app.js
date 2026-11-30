@@ -13,7 +13,9 @@
   const Store = {
     data: null,
     sync: null,
-    blank() { return { answers: {}, steps: {}, cards: {}, quizzes: [], practice: { n: 0, ok: 0, best: 0 }, last: null }; },
+    blank() { return { answers: {}, steps: {}, cards: {}, quizzes: [], practice: { n: 0, ok: 0, best: 0 }, last: null,
+      xp: 0, daily: { last: null, streak: 0, best: 0, scores: {} }, sprint: { best: 0, runs: 0 }, badges: {} }; },
+    addXp(n) { this.data.xp = (this.data.xp || 0) + n; this.save(); },
     load() {
       try { this.data = Object.assign(this.blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); }
       catch (e) { this.data = this.blank(); }
@@ -28,7 +30,11 @@
       a.n++; if (ok) a.ok++; a.last = ok; a.t = Date.now();
       this.data.answers[id] = a; this.save();
     },
-    stepDone(lesson, step) { (this.data.steps[lesson] = this.data.steps[lesson] || {})[step] = 1; this.save(); },
+    stepDone(lesson, step) {
+      const m = (this.data.steps[lesson] = this.data.steps[lesson] || {});
+      if (!m[step]) { m[step] = 1; this.data.xp = (this.data.xp || 0) + XP.lesson; }
+      this.save();
+    },
     stepsDone(lesson) { return Object.keys(this.data.steps[lesson] || {}).length; },
     mistakes() { return Object.keys(this.data.answers).filter((id) => QBY[id] && this.data.answers[id].last === false); },
     totals() {
@@ -328,6 +334,8 @@
       vibrate(ok);
       card.querySelectorAll('.check').forEach((b) => b.remove());
       if (q.id) Store.answer(q.id, ok);
+      Store.addXp(ok ? XP.correct : XP.tried);
+      if (ok) burst(card);
       fb.hidden = false; fb.className = 'feedback ' + (ok ? 'ok' : 'no');
       fb.innerHTML = `<b>${ok ? pickPraise() : 'לא בדיוק.'}</b>` + (!ok && correctHtml ? `<div class="right">התשובה הנכונה: ${correctHtml}</div>` : '') + (q.explain ? `<p>${q.explain}</p>` : '');
       const actions = el('div', { class: 'fb-actions' });
@@ -335,7 +343,7 @@
       if (opts.next) actions.append(el('button', { class: 'btn primary', type: 'button', onclick: opts.next.fn }, opts.next.label));
       if (actions.children.length) fb.append(actions);
       if (opts.onResult) opts.onResult(ok);
-      updateTop();
+      updateTop(); checkBadges();
       setTimeout(() => fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
     });
     if (mount) mount.append(card);
@@ -344,17 +352,93 @@
   const PRAISE = ['נכון!', 'מצוין!', 'בדיוק!', 'יפה מאוד!', 'כל הכבוד!'];
   const pickPraise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
 
+  /* ================= משחקיות: נקודות, רמות, הישגים ================= */
+  const XP = { correct: 10, tried: 2, daily: 30, lesson: 15 };
+  const LEVELS = [
+    [0, 'מתחילים'], [100, 'סופרי תאים'], [250, 'רוכבי לולאות'], [450, 'צוברי נקודות'],
+    [700, 'ציידי מקסימום'], [1000, 'בוני מחרוזות'], [1400, 'מאסטרים של מערכים'], [2000, 'אגדות C#']
+  ];
+  function levelInfo(xp) {
+    let i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1][0]) i++;
+    const from = LEVELS[i][0], to = i + 1 < LEVELS.length ? LEVELS[i + 1][0] : from;
+    return { n: i + 1, name: LEVELS[i][1], from, to, max: i + 1 === LEVELS.length };
+  }
+  const D = () => Store.data;
+  const BADGES = [
+    { id: 'first', icon: '👣', name: 'צעד ראשון', how: 'לענות על שאלה ראשונה', test: () => Store.totals().n > 0 },
+    { id: 'arrays', icon: '📦', name: 'מערכים ✓', how: 'לסיים את כל שלבי המערכים', test: () => Store.stepsDone('arrays') >= C.lessons[0].steps.length },
+    { id: 'strings', icon: '🔤', name: 'מחרוזות ✓', how: 'לסיים את שלבי המחרוזות', test: () => Store.stepsDone('strings') >= C.lessons[1].steps.length },
+    { id: 'daily1', icon: '📅', name: 'אתגר ראשון', how: 'להשלים אתגר יומי', test: () => Object.keys(D().daily.scores).length > 0 },
+    { id: 'streak3', icon: '🔥', name: '3 ימים ברצף', how: 'אתגר יומי 3 ימים ברצף', test: () => D().daily.best >= 3 },
+    { id: 'streak7', icon: '🌋', name: 'שבוע ברצף', how: 'אתגר יומי 7 ימים ברצף', test: () => D().daily.best >= 7 },
+    { id: 'combo10', icon: '⚡', name: 'קומבו 10', how: '10 נכונות ברצף בתרגול האינסופי', test: () => D().practice.best >= 10 },
+    { id: 'sprint10', icon: '⏱️', name: 'ספרינטר', how: '10 נכונות בספרינט של דקה', test: () => D().sprint.best >= 10 },
+    { id: 'types', icon: '🧩', name: 'כל הסוגים', how: 'לענות נכון על כל 9 סוגי השאלות', test: () => Object.keys(C.TYPE_NAMES).every((t) => C.questions.some((q) => q.type === t && D().answers[q.id] && D().answers[q.id].ok)) },
+    { id: 'perfect', icon: '💯', name: 'מושלם', how: '100 במבחן המסכם', test: () => D().quizzes.some((q) => q.topic === 'all' && q.score === q.total) },
+    { id: 'clean', icon: '🧹', name: 'דף נקי', how: 'לתקן את כל הטעויות (אחרי 20 תשובות לפחות)', test: () => Store.totals().n >= 20 && Store.mistakes().length === 0 },
+    { id: 'level5', icon: '👑', name: 'רמה 5', how: 'להגיע לרמה 5', test: () => levelInfo(D().xp || 0).n >= 5 }
+  ];
+  function checkBadges() {
+    let got = null;
+    BADGES.forEach((b) => { if (!D().badges[b.id] && b.test()) { D().badges[b.id] = today(); got = b; } });
+    if (got) { Store.save(); setTimeout(() => toast(`${got.icon} הישג חדש: ${got.name}`), 400); }
+  }
+  /* זיקוקים קטנים על תשובה נכונה */
+  function burst(card) {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const b = el('div', { class: 'burst', 'aria-hidden': 'true' });
+    for (let i = 0; i < 14; i++) { const s = el('i'); s.style.setProperty('--a', (i * 360) / 14 + 'deg'); s.style.setProperty('--h', (i * 47) % 360); b.append(s); }
+    card.append(b); setTimeout(() => b.remove(), 900);
+  }
+
+  /* ---- תאריכים ואקראיות קבועה (כדי שלכל הכיתה יהיה אותו אתגר יומי) ---- */
+  const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+  const dayBefore = (d) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() - 1); return x.toISOString().slice(0, 10); };
+  function seeded(seed) { return function () { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function withRandom(rng, fn) { const r = Math.random; Math.random = rng; try { return fn(); } finally { Math.random = r; } }
+  function dailyQuestions(date) {
+    const rng = seeded(+date.replace(/-/g, ''));
+    return withRandom(rng, () => {
+      const bank = shuffle(C.questions.filter((q) => q.type !== 'order' && q.type !== 'match'));
+      const quick = C.generators.filter((g) => g.id !== 'g-trace');
+      const gen = [0, 1].map(() => quick[Math.floor(Math.random() * quick.length)].make());
+      const big = shuffle(C.questions.filter((q) => q.type === 'order' || q.type === 'match'))[0];
+      return [bank[0], gen[0], bank[1], gen[1], big];
+    });
+  }
+  async function share(text) {
+    try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { return; }
+    try { await navigator.clipboard.writeText(text); toast('הועתק! אפשר להדביק בקבוצה'); } catch (e) { toast('לא הצלחנו להעתיק'); }
+  }
+  const SITE = 'studymode.co.il';
+
   /* ================= מסכים ================= */
   function setTitle(t) { document.title = t ? `${t} · StudyMode` : 'StudyMode · מערכים ומחרוזות'; }
-  function updateTop() { const t = Store.totals(); $('#topStat').textContent = t.n ? `✓ ${t.ok}` : ''; }
+  function liveStreak() { const d = D().daily; return d.last === today() || d.last === dayBefore(today()) ? d.streak : 0; }
+  function updateTop() {
+    const xp = D().xp || 0, s = liveStreak();
+    $('#topStat').textContent = (s ? `🔥${s}  ` : '') + (xp ? `⭐ ${xp}` : '');
+  }
   function progressBar(v, max) { return el('div', { class: 'pbar', role: 'progressbar', 'aria-valuenow': v, 'aria-valuemax': max }, el('span', { style: `width:${max ? Math.round((100 * v) / max) : 0}%` })); }
 
   function viewHome() {
     setTitle('');
     const u = C.unit;
-    app.append(el('div', { class: 'hero' }, el('h1', null, u.title), el('p', null, u.subtitle)));
+    const lv = levelInfo(D().xp || 0);
+    app.append(el('div', { class: 'hero' }, el('h1', null, u.title), el('p', null, u.subtitle),
+      el('a', { class: 'level', href: '#/badges' },
+        el('span', { class: 'lv-num' }, String(lv.n)),
+        el('span', { class: 'lv-txt' }, el('b', null, `רמה ${lv.n} · ${lv.name}`), progressBar((D().xp || 0) - lv.from, lv.max ? 1 : lv.to - lv.from),
+          el('small', null, lv.max ? `${D().xp} נקודות · הרמה הגבוהה ביותר!` : `${D().xp || 0} נקודות · עוד ${lv.to - (D().xp || 0)} לרמה הבאה`)))));
+
+    const t0 = today(); const dd = D().daily; const doneToday = dd.scores[t0] != null; const s = liveStreak();
+    app.append(el('a', { class: 'tile daily' + (doneToday ? ' done' : ''), href: '#/daily' },
+      el('div', { class: 'tile-top' }, el('b', null, '📅 האתגר היומי'), el('span', { class: 'flame' }, s ? `🔥 ${s}` : '')),
+      el('p', null, doneToday ? `השלמתם היום: ${dd.scores[t0]}/5. אתגר חדש מחר!` : '5 שאלות, בערך 3 דקות. אותו אתגר לכל הכיתה.'),
+      doneToday ? null : el('span', { class: 'btn primary small' }, s ? 'לשמור על הרצף ←' : 'להתחיל ←')));
+
     const last = Store.data.last;
-    if (last && last.route && last.route !== '#/') app.append(el('a', { class: 'btn primary block continue', href: last.route }, '▶ להמשיך מאיפה שעצרתי · ' + last.label));
+    if (last && last.route && last.route !== '#/') app.append(el('a', { class: 'btn ghost block continue', href: last.route }, '▶ להמשיך מאיפה שעצרתי · ' + last.label));
 
     app.append(el('h2', null, 'לומדים'));
     C.lessons.forEach((l) => {
@@ -367,8 +451,11 @@
     app.append(el('h2', null, 'מתרגלים'));
     const best = Store.data.quizzes.reduce((b, q) => Math.max(b, Math.round((100 * q.score) / q.total)), 0);
     const grid = el('div', { class: 'grid2' });
+    const fresh = newQuestions();
+    if (fresh.length) grid.append(el('a', { class: 'tile fresh', href: '#/new' }, el('b', null, '✨ חדש!'), el('p', null, `${fresh.length} שאלות חדשות נוספו`)));
     grid.append(
       el('a', { class: 'tile feature', href: '#/quiz/all' }, el('b', null, '🏁 מבחן מסכם'), el('p', null, '15 שאלות מכל הסוגים'), best ? el('small', null, `השיא שלך: ${best}`) : null),
+      el('a', { class: 'tile', href: '#/sprint' }, el('b', null, '⏱️ ספרינט דקה'), el('p', null, 'כמה תספיקו ב־60 שניות?'), D().sprint.best ? el('small', null, `השיא שלך: ${D().sprint.best}`) : null),
       el('a', { class: 'tile', href: '#/practice' }, el('b', null, '♾️ תרגול אינסופי'), el('p', null, 'מספרים חדשים בכל פעם'), Store.data.practice.best ? el('small', null, `רצף שיא: ${Store.data.practice.best}`) : null),
       el('a', { class: 'tile', href: '#/cards' }, el('b', null, '🃏 כרטיסיות'), el('p', null, 'חזרה מהירה על הכללים')),
       el('a', { class: 'tile', href: '#/mistakes' }, el('b', null, '🎯 הטעויות שלי'), el('p', null, Store.mistakes().length ? `${Store.mistakes().length} שאלות לחזרה` : 'אין כרגע'))
@@ -383,6 +470,10 @@
       types.append(el('a', { class: 'type-chip t-' + t, href: '#/type/' + t }, el('span', null, C.TYPE_NAMES[t]), el('small', null, `${done}/${qs.length}`)));
     });
     app.append(types);
+
+    const earned = BADGES.filter((b) => D().badges[b.id]).length;
+    app.append(el('h2', null, el('a', { class: 'h-link', href: '#/badges' }, `🏅 הישגים (${earned}/${BADGES.length})`)));
+    app.append(el('a', { class: 'badge-strip', href: '#/badges' }, BADGES.map((b) => el('span', { class: 'bdg' + (D().badges[b.id] ? ' on' : ''), title: b.name }, b.icon))));
 
     const t = Store.totals();
     if (t.n) app.append(el('p', { class: 'stats' }, `ענית על ${t.n} שאלות, ${Math.round((100 * t.ok) / t.n)}% נכון.`));
@@ -414,7 +505,7 @@
     if (i > 0) nav.append(el('a', { class: 'btn ghost', href: `#/learn/${lessonId}/${i - 1}` }, '→ הקודם'));
     const isLast = i === lesson.steps.length - 1;
     nav.append(el('button', { class: 'btn primary', type: 'button', onclick: () => {
-      Store.stepDone(lessonId, step.id);
+      Store.stepDone(lessonId, step.id); checkBadges();
       if (!isLast) go(`#/learn/${lessonId}/${i + 1}`);
       else { const other = C.lessons.find((l) => l.id !== lessonId && Store.stepsDone(l.id) < l.steps.length); go(other ? `#/done/${lessonId}` : '#/quiz/all'); }
     } }, isLast ? 'סיום ✓' : 'הבא ←'));
@@ -440,11 +531,11 @@
     const rest = shuffle(pool.filter((q) => !picked.includes(q)));
     return shuffle(picked.concat(rest).slice(0, Math.min(size, pool.length)));
   }
-  function viewQuiz(topic, list, title) {
+  function viewQuiz(topic, list, title, opts = {}) {
     const label = title || (topic === 'all' ? 'מבחן מסכם' : `מבחן: ${(C.lessons.find((l) => l.id === topic) || {}).title}`);
     setTitle(label);
     const qs = list || buildQuiz(topic, 15);
-    let k = 0, score = 0; const wrong = [];
+    let k = 0, score = 0; const wrong = [], results = [];
     const head = el('div', { class: 'quiz-head' }, el('h1', null, label));
     const bar = progressBar(0, qs.length);
     const counter = el('small', null, '');
@@ -456,11 +547,12 @@
       bar.firstChild.style.width = Math.round((100 * k) / qs.length) + '%';
       renderQuestion(qs[k], stage, {
         number: `${k + 1}/${qs.length}`,
-        onResult: (ok) => { if (ok) score++; else wrong.push(qs[k]); counter.textContent = `שאלה ${k + 1} מתוך ${qs.length} · ${score} נכונות`; },
+        onResult: (ok) => { results.push(ok); if (ok) score++; else wrong.push(qs[k]); counter.textContent = `שאלה ${k + 1} מתוך ${qs.length} · ${score} נכונות`; },
         next: { label: k === qs.length - 1 ? 'לתוצאות' : 'הבאה ←', fn: () => { k++; if (k < qs.length) { show(); window.scrollTo(0, 0); } else finish(); } }
       });
     }
     function finish() {
+      if (opts.onFinish) { bar.firstChild.style.width = '100%'; stage.innerHTML = ''; counter.textContent = ''; opts.onFinish({ score, total: qs.length, results, wrong, stage }); return; }
       if (!list) { Store.data.quizzes.push({ topic, score, total: qs.length, t: Date.now() }); Store.save(); }
       bar.firstChild.style.width = '100%';
       const pct = Math.round((100 * score) / qs.length);
@@ -555,6 +647,106 @@
     show();
   }
 
+  /* ---- האתגר היומי: אותן 5 שאלות לכל מי שנכנס באותו יום ---- */
+  function viewDaily(replay) {
+    setTitle('האתגר היומי'); remember('#/daily', 'האתגר היומי');
+    const t0 = today(); const dd = D().daily; dd.marks = dd.marks || {};
+    if (dd.scores[t0] != null && !replay) { dailyResult(app, false); return; }
+    viewQuiz(null, dailyQuestions(t0), replay ? 'האתגר היומי · סיבוב חוזר' : 'האתגר היומי', {
+      onFinish: ({ score, results, wrong, stage }) => {
+        let first = false;
+        if (dd.scores[t0] == null) {
+          first = true;
+          dd.scores[t0] = score; dd.marks[t0] = results.map((r) => (r ? '🟩' : '🟥')).join('');
+          dd.streak = dd.last === dayBefore(t0) ? dd.streak + 1 : 1; dd.last = t0; dd.best = Math.max(dd.best, dd.streak);
+          Object.keys(dd.scores).sort().slice(0, -60).forEach((k) => { delete dd.scores[k]; delete dd.marks[k]; });
+          Store.addXp(XP.daily + (score === results.length ? 20 : 0)); checkBadges(); updateTop();
+        }
+        dailyResult(stage, first, wrong);
+      }
+    });
+  }
+  function dailyResult(mount, first, wrong) {
+    const t0 = today(); const dd = D().daily; const score = dd.scores[t0]; const marks = (dd.marks || {})[t0] || '';
+    const [y, m, d] = t0.split('-');
+    const box = el('div', { class: 'center' },
+      el('div', { class: 'big-emoji' }, score === 5 ? '🏆' : '🔥'),
+      el('h1', null, first ? (score === 5 ? 'מושלם!' : 'האתגר של היום הושלם!') : 'כבר השלמתם את האתגר של היום'),
+      el('div', { class: 'marks' }, marks), el('p', null, `${score} מתוך 5 נכונות${first ? ` · +${XP.daily + (score === 5 ? 20 : 0)} נקודות בונוס` : ''}`),
+      el('div', { class: 'streak-big' }, el('b', null, `🔥 ${dd.streak}`), el('span', null, dd.streak === 1 ? 'יום ברצף' : 'ימים ברצף'), el('small', null, `השיא: ${dd.best}`)),
+      el('p', { class: 'muted' }, 'אתגר חדש מחכה מחר. אל תשברו את הרצף!'),
+      el('button', { class: 'btn primary block', type: 'button', onclick: () => share(`StudyMode · האתגר היומי ${+d}.${+m}\n${marks} ${score}/5\n🔥 ${dd.streak} ימים ברצף\n${SITE}`) }, 'לשתף את התוצאה 📤'));
+    if (wrong && wrong.length) box.append(el('button', { class: 'btn ghost block', type: 'button', onclick: () => { app.innerHTML = ''; viewQuiz(null, wrong, 'חזרה על הטעויות'); } }, 'לתרגל את מה שטעיתי'));
+    box.append(el('button', { class: 'btn ghost block', type: 'button', onclick: () => { app.innerHTML = ''; viewDaily(true); } }, 'לשחק שוב (בלי שינוי בתוצאה)'),
+      el('a', { class: 'btn ghost block', href: '#/' }, 'למסך הבית'));
+    mount.append(box);
+  }
+
+  /* ---- ספרינט: כמה שיותר תשובות נכונות בדקה ---- */
+  function viewSprint() {
+    setTitle('ספרינט דקה'); remember('#/sprint', 'ספרינט דקה');
+    const sp = D().sprint;
+    app.append(el('div', { class: 'center' }, el('div', { class: 'big-emoji' }, '⏱️'), el('h1', null, 'ספרינט דקה'),
+      el('p', null, 'יש לכם 60 שניות. כמה תשובות נכונות תספיקו?'),
+      el('p', { class: 'muted' }, 'טעות לא מורידה נקודות, אבל לוקחת זמן.'),
+      sp.best ? el('p', null, `השיא שלכם: `, el('b', null, String(sp.best))) : null,
+      el('button', { class: 'btn primary block', type: 'button', onclick: runSprint }, 'יאללה, מתחילים!')));
+  }
+  function runSprint() {
+    app.innerHTML = ''; window.scrollTo(0, 0);
+    const SECS = 60; const end = Date.now() + SECS * 1000; let score = 0, n = 0, over = false;
+    const gens = C.generators.filter((g) => g.id !== 'g-trace');
+    const tbar = el('div', { class: 'tbar' }, el('span'));
+    const info = el('div', { class: 'sprint-info' });
+    const stage = el('div');
+    app.append(el('div', { class: 'sprint-head' }, tbar, info), stage);
+    const paint = () => { const left = Math.max(0, Math.ceil((end - Date.now()) / 1000)); info.innerHTML = `<b>${left}</b> שניות · <b>${score}</b> נכונות`; tbar.firstChild.style.width = (100 * Math.max(0, end - Date.now())) / (SECS * 1000) + '%'; tbar.classList.toggle('low', left <= 10); };
+    const timer = setInterval(() => { paint(); if (Date.now() >= end) finish(); }, 200);
+    window.addEventListener('hashchange', () => { over = true; clearInterval(timer); }, { once: true });
+    function next() {
+      if (over) return;
+      stage.innerHTML = '';
+      const q = gens[Math.floor(Math.random() * gens.length)].make();
+      const card = renderQuestion(q, stage, { onResult: (ok) => { n++; if (ok) score++; paint(); setTimeout(next, ok ? 450 : 1400); } });
+      const inp = card.querySelector('.answer-in'); if (inp) inp.focus({ preventScroll: true });
+    }
+    function finish() {
+      if (over) return; over = true; clearInterval(timer);
+      const best = score > D().sprint.best; D().sprint.runs++; if (best) D().sprint.best = score; Store.save(); checkBadges();
+      stage.innerHTML = ''; paint();
+      stage.append(el('div', { class: 'center' }, el('div', { class: 'big-emoji' }, best && score ? '🏆' : '⏱️'), el('h1', null, best && score ? 'שיא חדש!' : 'נגמר הזמן!'),
+        el('div', { class: 'score-ring', style: `--p:${Math.min(100, score * 5)}` }, el('b', null, String(score)), el('small', null, 'נכונות')),
+        el('p', null, `ענית על ${n} שאלות. השיא שלך: ${D().sprint.best}`),
+        el('button', { class: 'btn primary block', type: 'button', onclick: runSprint }, 'עוד סיבוב'),
+        el('button', { class: 'btn ghost block', type: 'button', onclick: () => share(`⏱️ ספרינט דקה ב־StudyMode: ${score} תשובות נכונות! מי עוקף?\n${SITE}`) }, 'לשתף 📤'),
+        el('a', { class: 'btn ghost block', href: '#/' }, 'למסך הבית')));
+    }
+    paint(); next();
+  }
+
+  /* ---- הישגים ורמות ---- */
+  function viewBadges() {
+    setTitle('הישגים');
+    const lv = levelInfo(D().xp || 0);
+    app.append(el('h1', null, '🏅 הישגים'));
+    app.append(el('div', { class: 'badges' }, BADGES.map((b) => el('div', { class: 'bcard' + (D().badges[b.id] ? ' on' : '') },
+      el('span', { class: 'bicon' }, b.icon), el('b', null, b.name), el('small', null, D().badges[b.id] ? 'הושג ✓' : b.how)))));
+    app.append(el('h2', null, 'רמות'));
+    app.append(el('ol', { class: 'levels' }, LEVELS.map(([x, name], i) => el('li', { class: i + 1 === lv.n ? 'cur' : i + 1 < lv.n ? 'past' : '' }, el('b', null, name), el('small', null, `${x} נקודות`)))));
+    app.append(el('p', { class: 'muted' }, `נקודות: ${XP.correct} לתשובה נכונה, ${XP.tried} על ניסיון, ${XP.lesson} לכל שלב למידה, ${XP.daily} על אתגר יומי (ועוד 20 על אתגר מושלם).`));
+  }
+
+  /* ---- שאלות חדשות: שאלה עם added מ־21 הימים האחרונים ---- */
+  function newQuestions() {
+    const lim = new Date(); lim.setDate(lim.getDate() - 21); const L = lim.toISOString().slice(0, 10);
+    return C.questions.filter((q) => q.added && q.added >= L);
+  }
+  function viewNew() {
+    const qs = newQuestions();
+    if (!qs.length) { go('#/'); return; }
+    viewQuiz(null, shuffle(qs), '✨ שאלות חדשות');
+  }
+
   function viewNotFound() { app.append(el('div', { class: 'center' }, el('h1', null, 'העמוד לא נמצא'), el('a', { class: 'btn primary', href: '#/' }, 'למסך הבית'))); }
 
   /* ================= ניתוב ================= */
@@ -575,6 +767,10 @@
     else if (a === 'practice') viewPractice(b);
     else if (a === 'cards') viewCards(b);
     else if (a === 'mistakes') viewMistakes();
+    else if (a === 'daily') viewDaily();
+    else if (a === 'sprint') viewSprint();
+    else if (a === 'badges') viewBadges();
+    else if (a === 'new') viewNew();
     else viewNotFound();
     updateTop();
     app.focus({ preventScroll: true });
