@@ -104,8 +104,8 @@
           id: 's1', title: 'מחרוזת היא רצף של תווים',
           blocks: [
             { t: 'p', html: 'מחרוזת (<code>string</code>) בנויה כמו מערך של <b>תווים</b> (<code>char</code>). גם כאן יש אינדקסים שמתחילים מ־0, ו־<code>Length</code>.' },
-            { t: 'code', code: 'string s = "Ort Rimon";\nConsole.WriteLine(s.Length);   // 9\nConsole.WriteLine(s[0]);       // O' },
-            { t: 'array', name: 's', values: ['O', 'r', 't', ' ', 'R', 'i', 'm', 'o', 'n'], chars: true },
+            { t: 'code', code: 'string s = "Red Apple";\nConsole.WriteLine(s.Length);   // 9\nConsole.WriteLine(s[0]);       // R' },
+            { t: 'array', name: 's', values: ['R', 'e', 'd', ' ', 'A', 'p', 'p', 'l', 'e'], chars: true },
             { t: 'list', items: [
               'גם <b>רווח</b> הוא תו, והוא נספר ב־<code>Length</code>.',
               '<code>s[0]</code> הוא <b>תו</b> (<code>char</code>), לא מחרוזת.',
@@ -166,7 +166,7 @@
     { id: 'A-m8', type: 'mcq', topic: T.arrays, prompt: 'מה הלולאה מחברת?', code: 'for (int i = 0; i < a.Length; i++)\n{\n    sum = sum + i;\n}',
       options: ['את הערכים שבמערך', 'את האינדקסים 0, 1, 2 וכן הלאה', 'את a.Length', 'כלום, יש שגיאה'], answer: 1,
       explain: '<code>i</code> הוא האינדקס. כדי לחבר ערכים צריך <code>a[i]</code>.' },
-    { id: 'S-m1', type: 'mcq', topic: T.strings, prompt: 'מה ערכו של <code>s.Length</code>?', code: 'string s = "Ort Rimon";',
+    { id: 'S-m1', type: 'mcq', topic: T.strings, prompt: 'מה ערכו של <code>s.Length</code>?', code: 'string s = "Red Apple";',
       options: ['8', '9', '10', '2'], answer: 1, explain: 'יש 8 אותיות ועוד רווח אחד. הרווח הוא תו ונספר.' },
     { id: 'S-m2', type: 'mcq', topic: T.strings, prompt: 'מה הסוג של <code>s[1]</code>?', code: 'string s = "code";',
       options: ['string', 'char', 'int', 'bool'], answer: 1, codeOptions: true, explain: 'תא במחרוזת הוא תו אחד, <code>char</code>.' },
@@ -232,7 +232,7 @@
       hint: 'הקלידו בדיוק, כולל הפסיקים.', explain: 'הקפיצה היא 2, ולכן מודפסים האינדקסים 0, 2 ו־4.' },
     { id: 'A-p6', type: 'output', topic: T.arrays, code: 'int[] a = {1, 2, 3, 4};\nfor (int i = 1; i < a.Length; i++)\n{\n    a[i] = a[i - 1] + a[i];\n}\nConsole.WriteLine(a[3]);', answer: '10',
       explain: 'כל תא מקבל את עצמו ועוד התא שלפניו, שכבר עודכן: {1, 3, 6, 10}.' },
-    { id: 'S-p1', type: 'output', topic: T.strings, code: 'string s = "Rimon";\nConsole.WriteLine(s.Length + " " + s[2]);', answer: '5 m',
+    { id: 'S-p1', type: 'output', topic: T.strings, code: 'string s = "Lemon";\nConsole.WriteLine(s.Length + " " + s[2]);', answer: '5 m',
       explain: 'יש 5 תווים, והתו באינדקס 2 הוא m.' },
     { id: 'S-p2', type: 'output', topic: T.strings, code: "string s = \"banana\";\nint count = 0;\nfor (int i = 0; i < s.Length; i++)\n{\n    if (s[i] == 'a')\n    {\n        count++;\n    }\n}\nConsole.WriteLine(count);", answer: '3',
       explain: 'ב־banana יש שלוש פעמים a.' },
@@ -284,9 +284,9 @@
     { id: 'S-c1', type: 'cell', topic: T.strings, mode: 'tap', name: 's', start: ['S', 'T', 'U', 'D', 'Y'], chars: true, answer: 2,
       prompt: 'הקישו על התא שבו <code>s[i] == \'U\'</code>.', code: 'string s = "STUDY";',
       explain: 'U נמצא באינדקס 2. הספירה מתחילה מ־0.' },
-    { id: 'S-c2', type: 'cell', topic: T.strings, mode: 'value', name: 's', start: ['O', 'r', 't', ' ', 'R', 'i', 'm', 'o', 'n'], chars: true, ask: 4, hideAsk: true,
-      code: 'string s = "Ort Rimon";', final: ['O', 'r', 't', ' ', 'R', 'i', 'm', 'o', 'n'],
-      explain: 'באינדקס 3 יש רווח, ולכן באינדקס 4 נמצא R.' },
+    { id: 'S-c2', type: 'cell', topic: T.strings, mode: 'value', name: 's', start: ['R', 'e', 'd', ' ', 'A', 'p', 'p', 'l', 'e'], chars: true, ask: 4, hideAsk: true,
+      code: 'string s = "Red Apple";', final: ['R', 'e', 'd', ' ', 'A', 'p', 'p', 'l', 'e'],
+      explain: 'באינדקס 3 יש רווח, ולכן באינדקס 4 נמצא A.' },
 
     /* ===== ציד באגים ===== */
     { id: 'A-b1', type: 'bug', topic: T.arrays, prompt: 'הקוד אמור לחבר את כל התאים, אבל עף בזמן ריצה. הקישו על השורה הבעייתית.',
@@ -396,12 +396,12 @@
       return { type: 'output', topic: T.arrays, hint: 'הקלידו בדיוק, כולל הפסיקים.', code: `int[] a = ${lit(v)};\nfor (int i = a.Length - 1; i >= 0; i--)\n{\n    Console.Write(a[i] + ",");\n}`, answer: v.slice().reverse().join(',') + ',', explain: 'מהאינדקס האחרון אל 0.' };
     } },
     { id: 'g-char', title: 'ספירת תו', make() {
-      const w = pick(['banana', 'mississippi', 'abracadabra', 'programming', 'letter', 'assessment', 'coffee', 'rimon']);
+      const w = pick(['banana', 'mississippi', 'abracadabra', 'programming', 'letter', 'assessment', 'coffee', 'lemon']);
       const ch = pick(Array.from(new Set(w.split('')))); const c = w.split('').filter((x) => x === ch).length;
       return { type: 'output', topic: T.strings, code: `string s = "${w}";\nint count = 0;\nfor (int i = 0; i < s.Length; i++)\n{\n    if (s[i] == '${ch}')\n    {\n        count++;\n    }\n}\nConsole.WriteLine(count);`, answer: String(c), explain: `ב־${w} התו ${ch} מופיע ${c} פעמים.` };
     } },
     { id: 'g-idx', title: 'תו באינדקס', make() {
-      const w = pick(['StudyMode', 'Arrays', 'Console', 'Program', 'Rimon', 'string']); const i = rnd(0, w.length - 1);
+      const w = pick(['StudyMode', 'Arrays', 'Console', 'Program', 'Lemon', 'string']); const i = rnd(0, w.length - 1);
       return { type: 'output', topic: T.strings, code: `string s = "${w}";\nConsole.WriteLine(s[${i}]);`, answer: w[i], explain: `ספירה מ־0: האינדקס ${i} הוא ${w[i]}.` };
     } }
   ];

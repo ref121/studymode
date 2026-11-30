@@ -24,7 +24,7 @@ function check(label, got, want) { n++; if (norm(got) !== norm(want)) { bad++; c
 for (const q of C.questions) {
   if (q.type === 'output') check(q.id, manual[q.id] ?? run(q.code).out, q.answer);
   if (q.type === 'cell' && q.mode === 'value' && q.code.includes('=') ) {
-    const name = q.name; const r = run(q.code, `let __x = JSON.stringify(${name}.slice ? ${name}.slice() : ${name}.split(''));`);
+    const name = q.name; const r = run(q.code, `let __x = JSON.stringify(Array.isArray(${name}) ? ${name}.slice() : ${name}.split(''));`);
     check(q.id + ' final', r.x, JSON.stringify(q.final));
     check(q.id + ' start-len', q.start.length, q.final.length);
   }
@@ -42,7 +42,7 @@ for (const q of C.questions) {
   if (q.type === 'mcq' && q.id === 'A-m7') check(q.id, String(Math.trunc(15 / 2)), q.options[q.answer]);
   if (q.type === 'mcq' && q.id === 'S-m3') check(q.id, String(97 + 98), q.options[q.answer]);
   if (q.type === 'mcq' && q.id === 'A-m1') check(q.id, '6', q.options[q.answer]);
-  if (q.type === 'mcq' && q.id === 'S-m1') check(q.id, String('Ort Rimon'.length), q.options[q.answer]);
+  if (q.type === 'mcq' && q.id === 'S-m1') check(q.id, String('Red Apple'.length), q.options[q.answer]);
   if (q.type === 'fill') q.blanks.forEach((b, i) => check(q.id + ' blank' + i, b.options.includes(b.answer), true));
   if (q.type === 'bug') q.bug.forEach((b) => check(q.id + ' bugline', b < q.lines.length, true));
   if (q.type === 'mcq') check(q.id + ' answer idx', q.answer < q.options.length, true);
