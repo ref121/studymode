@@ -140,6 +140,7 @@ def main():
             page = ctx.new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+            page.route("https://docs.google.com/**", lambda route: route.fulfill(status=200, body="ok"))
 
             # 1. grade 8: join; SP02 onwards locked until 85% in SP01
             page.goto(base)
@@ -172,8 +173,33 @@ def main():
                 walk(page, Q, {}, OUT)
                 page.wait_for_timeout(300)
                 events = [urllib.parse.parse_qs(b).get("entry.1", [""])[0] for b in sent]
-                assert "join|grade8-python|phone" in events and "practice_start|grade8-python|phone" in events \
-                    and "round_done|grade8-python|phone" in events, events
+                def has(prefix):
+                    return any(e.startswith(prefix) for e in events)
+                assert has("join|grade8-python|phone|browser|") and has("practice_start|grade8-python|phone|browser|SP01.comments") \
+                    and has("round_done|grade8-python|phone|browser|SP01.comments:") and has("answer|grade8-python|phone|browser|SP01-"), events
+                # a wrong pick is reported only as one of the offered options; typed text is never sent
+                sent.clear()
+                page.goto(base); page.click('[data-topic="SP03.input"]')
+                for _ in range(6):
+                    qid = page.get_attribute("article[data-qid]", "data-qid")
+                    answer(page, Q[qid], wrong=True); page.wait_for_selector(".feedback")
+                    if page.locator(".feedback.hint").count():
+                        answer(page, Q[qid], wrong=True); page.wait_for_selector(".feedback.bad, .feedback.ok")
+                    page.click("#check")
+                    if not page.locator("article[data-qid]").count():
+                        break
+                page.wait_for_timeout(300)
+                lines = [urllib.parse.parse_qs(b).get("entry.1", [""])[0] for b in sent]
+                answers = [l for l in lines if l.startswith("answer|")]
+                assert answers, lines
+                for l in answers:
+                    parts = l.split("|")[4].split(":")
+                    q = Q[parts[0]]
+                    if len(parts) > 2:
+                        pick = ":".join(parts[2:])
+                        offered = set(q.get("options", [])) | {o for b in q.get("blanks", []) for o in b["options"]}
+                        assert pick in offered or pick.startswith("line ") or " / " in pick, (l, "typed text leaked")
+                    assert "z10" not in l and "|10" not in l, l
                 page.goto(base); page.wait_for_selector("[data-topic]"); page.wait_for_timeout(300)
                 assert any(e.startswith("open|") for e in [urllib.parse.parse_qs(b).get("entry.1", [""])[0] for b in sent])
                 sent.clear()
@@ -184,6 +210,8 @@ def main():
             finally:
                 index_path.write_text(original_index, encoding="utf-8")
                 page.unroute("https://docs.google.com/**")
+                # the real form is configured in the site: never send test traffic to it
+                page.route("https://docs.google.com/**", lambda route: route.fulfill(status=200, body="ok"))
             page.evaluate("localStorage.clear()")
             page.goto(base)
             page.fill("#code", "champ"); page.click("#go")

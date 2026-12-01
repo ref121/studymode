@@ -19,14 +19,17 @@ let S = load();
 let CLASS = null;
 let ANALYTICS = null;  // {form, entry} from content/index.json; empty = off
 
-/* Anonymous counting: one short line per event to the teacher's Google Form, e.g. "open|grade8-python|phone".
-   No name, no id, no answers. Not sent in teacher mode, in ?preview, or offline. */
-function track(event) {
+/* Anonymous counting: one short line per event to the teacher's Google Form, e.g.
+   "answer|grade8-python|phone|app|SP03-001:second:10" (question, outcome, first wrong choice).
+   No name, no device id, no free text a student typed. Not sent in teacher mode, in ?preview, or offline. */
+function track(event, detail) {
   try {
     if (!ANALYTICS || !ANALYTICS.form || !ANALYTICS.entry || S.teacher || preview || navigator.onLine === false) return;
     const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
     const device = coarse || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'phone' : 'computer';
-    const body = new URLSearchParams({ [ANALYTICS.entry]: [event, (S.cls && S.cls.id) || '-', device].join('|') });
+    const mode = window.matchMedia && matchMedia('(display-mode: standalone)').matches ? 'app' : 'browser';
+    const line = [event, (S.cls && S.cls.id) || '-', device, mode, String(detail || '').slice(0, 200)].join('|');
+    const body = new URLSearchParams({ [ANALYTICS.entry]: line });
     fetch(ANALYTICS.form, { method: 'POST', mode: 'no-cors', body }).catch(() => {});
   } catch (e) { /* counting must never break practice */ }
 }
@@ -92,7 +95,15 @@ function stars(m) { const n = (CLASS.settings.stars || []).filter(t => (m || 0) 
 function mistakes() { return CLASS.questions.filter(q => { const r = S.progress[q.id]; return r && r.wrong > 0 && streakOf(r) < 2; }); }
 function dueMistakes() { const now = Date.now(); return mistakes().filter(q => S.progress[q.id].due <= now); }
 
-function record(q, outcome) {           // outcome: 'first' | 'second' | 'fail'
+function choiceOf(q, value) {  // a wrong pick that is one of the offered options (never free text)
+  const offered = new Set([...(q.options || []), ...(q.blanks || []).flatMap(b => b.options)]);
+  if (typeof value === 'string' && offered.has(value)) return value;
+  if (Array.isArray(value) && q.blanks && value.every(v => v === null || offered.has(v))) return value.map(v => v ?? '?').join(' / ');
+  if (typeof value === 'number' && q.lines && q.type === 'bug') return 'line ' + (value + 1);
+  return '';
+}
+function record(q, outcome, wrongPick) {           // outcome: 'first' | 'second' | 'fail'
+  track('answer', [q.id, outcome, wrongPick || ''].join(':').replace(/:+$/, ''));
   const r = rec(q.id), now = Date.now();
   r.seen++;
   streakOf(r);
@@ -257,7 +268,7 @@ function home() {
       <button class="ghost" id="switch">${S.teacher ? 'בחירת כיתה (מצב מורה)' : 'החלפת כיתה'}</button></div>`;
   app.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => {
     const t = CLASS.units.flatMap(u => u.topics).find(x => x.id === b.dataset.topic);
-    practice(pick(allTopicQs(t)), t.title);
+    practice(pick(allTopicQs(t)), t.title, false, t.id);
   });
   document.getElementById('mist').onclick = () => {
     const qs = dueMistakes();
@@ -266,7 +277,7 @@ function home() {
   document.getElementById('exam').onclick = examStart;
   app.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
     const open = openUnitIds();
-    practice(pick(coreOf(q => q.type === b.dataset.type && open.has(q.unit))), TYPE_LABEL[b.dataset.type]);
+    practice(pick(coreOf(q => q.type === b.dataset.type && open.has(q.unit))), TYPE_LABEL[b.dataset.type], false, 'type:' + b.dataset.type);
   });
   document.getElementById('switch').onclick = () => {
     if (S.teacher) return pickClass();
@@ -291,8 +302,8 @@ function pick(qs) {            // not yet mastered first (unseen, then weakest);
 }
 
 /* ---------- practice ---------- */
-function practice(queue, title, review) {
-  track(review ? 'review_start' : 'practice_start');
+function practice(queue, title, review, what) {
+  track(review ? 'review_start' : 'practice_start', what || '');
   let i = 0, right = 0;
   const next = () => {
     if (i >= queue.length) return summary();
@@ -300,7 +311,7 @@ function practice(queue, title, review) {
     showQuestion(q, { title, pos: `${i}/${queue.length}`, exam: false, onDone: ok => { if (ok) right++; next(); } });
   };
   const summary = () => {
-    track(review ? 'review_done' : 'round_done');
+    track(review ? 'review_done' : 'round_done', `${what || ''}:${right}/${queue.length}`);
     app.innerHTML = `<div class="card stack"><h1>${right === queue.length ? 'סיבוב מושלם! 🎉' : 'סיימתם סיבוב! 👏'}</h1>
       <p>ענית נכון על <span class="num">${right}</span> מתוך <span class="num">${queue.length}</span> שאלות.</p>
       ${review ? '<p class="muted">שאלה יוצאת מ"הטעויות שלי" אחרי שתי תשובות נכונות ברצף, בימים שונים.</p>'
@@ -329,15 +340,16 @@ function showQuestion(q, ctx) {
   document.getElementById('back').onclick = () => { if (ctx.exam ? confirm('לצאת מהמבחן? התשובות לא יישמרו.') : true) home(); };
   const ia = document.getElementById('ia'), fb = document.getElementById('fb'), btn = document.getElementById('check');
   const widget = WIDGETS[q.type](q, ia, ready => { btn.disabled = !ready; });
-  let tries = 0, finished = false;
+  let tries = 0, finished = false, firstWrong = '';
 
   btn.onclick = () => {
     if (finished) return ctx.onDone(lastOk);
     const ok = widget.check();
     tries++;
+    if (!ok && tries === 1) firstWrong = choiceOf(q, widget.value());
     if (ctx.exam) { finished = true; lastOk = ok; return ctx.onDone(ok, widget.value()); }
     if (ok) {
-      record(q, tries === 1 ? 'first' : 'second');
+      record(q, tries === 1 ? 'first' : 'second', firstWrong);
       widget.lock(true);
       fb.innerHTML = `<div class="feedback ok"><strong>${tries === 1 ? PRAISE[Math.floor(Math.random() * PRAISE.length)] : 'יפה, הצלחת בניסיון השני!'}</strong>${rich(q.explanation)}</div>${after()}`;
       done(true);
@@ -348,7 +360,7 @@ function showQuestion(q, ctx) {
       widget.retry();
       btn.disabled = true;
     } else {
-      record(q, 'fail');
+      record(q, 'fail', firstWrong);
       widget.lock(!WRITE_TYPES.has(q.type));
       fb.innerHTML = `<div class="feedback bad"><strong>לא נורא, בשביל זה מתרגלים.</strong>${rich(q.explanation)}
         <p class="muted">השאלה נוספה ל"הטעויות שלי", ונחזור אליה בקרוב.</p></div>${after()}`;
@@ -586,10 +598,10 @@ function exam(qs, minutes) {
     const q = qs[i++];
     const left = end ? Math.max(0, Math.round((end - Date.now()) / 60000)) : null;
     showQuestion(q, { pos: `${i}/${qs.length}` + (left !== null ? ` · ⏱ ${left}′` : ''), exam: true,
-      onDone: ok => { results.push({ q, ok }); if (!ok) record(q, 'fail'); else record(q, 'first'); next(); } });
+      onDone: (ok, value) => { results.push({ q, ok }); if (!ok) record(q, 'fail', choiceOf(q, value)); else record(q, 'first'); next(); } });
   };
   const finish = () => {
-    track('exam_done');
+    track('exam_done', `${results.filter(r => r.ok).length}/${qs.length}:timer-${minutes ? 'on' : 'off'}`);
     const right = results.filter(r => r.ok).length;
     const byTopic = {};
     results.forEach(r => { const t = byTopic[r.q.topic] || (byTopic[r.q.topic] = [0, 0]); t[1]++; if (r.ok) t[0]++; });
