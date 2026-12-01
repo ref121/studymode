@@ -117,7 +117,12 @@ function join(msg, kind) {
       if (!c) return join('לא מצאנו כיתה עם הקוד הזה. בדקו שוב את הקוד.');
       S.cls = { code: c.code, file: c.file, id: c.id }; save();
       CLASS = await fetchJSON('content/' + c.file); home();
-    } catch (e) { join('אין חיבור לאינטרנט. בכניסה הראשונה צריך חיבור.'); }
+    } catch (e) {
+      // offline, or the site was published without its content (a server answer such as 404)
+      join(e.message && /^\d+$/.test(e.message) && navigator.onLine !== false
+        ? `התוכן של האתר עוד לא פורסם (שגיאה ${e.message}). נסו שוב מאוחר יותר.`
+        : 'אין חיבור לאינטרנט. בכניסה הראשונה צריך חיבור.');
+    }
   };
   document.getElementById('go').onclick = go;
   document.getElementById('code').onkeydown = e => { if (e.key === 'Enter') go(); };
