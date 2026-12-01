@@ -53,9 +53,15 @@ function unitQs(u) { return coreOf(q => q.unit === u.id); }
 function topicQs(t) { return coreOf(q => q.topic === t.id); }
 function allTopicQs(t) { return CLASS.questions.filter(q => q.topic === t.id); }
 function unitOpen(i) {
+  // Open: teacher preview, the first unit, and every unit up to settings.open_through (where the class is now).
+  // After that, a unit opens when the previous unit that has questions reaches the threshold (85%).
   if (preview || i === 0) return true;
-  const th = CLASS.settings.unlock_threshold;
-  return CLASS.units.slice(0, i).every(u => { const m = mastery(unitQs(u)); return m === null || m >= th; });
+  const through = CLASS.units.findIndex(u => u.id === CLASS.settings.open_through);
+  if (i <= through) return true;
+  let j = i - 1;
+  while (j > 0 && mastery(unitQs(CLASS.units[j])) === null) j--;
+  const m = mastery(unitQs(CLASS.units[j]));
+  return unitOpen(j) && (m === null || m >= CLASS.settings.unlock_threshold);
 }
 function openUnitIds() { return new Set(CLASS.units.filter((u, i) => unitOpen(i)).map(u => u.id)); }
 function stars(m) { const n = (CLASS.settings.stars || []).filter(t => (m || 0) >= t).length; return '★'.repeat(n) + `<span class="off">${'★'.repeat(3 - n)}</span>`; }
@@ -132,7 +138,9 @@ function home() {
   const due = dueMistakes().length, all = mistakes().length;
   const units = CLASS.units.map((u, i) => {
     const qs = unitQs(u), m = mastery(qs), open = unitOpen(i);
-    const prev = CLASS.units[i - 1];
+    let pj = i - 1;
+    while (pj > 0 && mastery(unitQs(CLASS.units[pj])) === null) pj--;
+    const prev = CLASS.units[pj];
     const topics = u.topics.filter(t => allTopicQs(t).length).map(t => {
       const core = topicQs(t), tm = mastery(core);
       return `<button data-topic="${t.id}" ${open ? '' : 'disabled'}><div class="row"><span>${esc(t.title)}</span>

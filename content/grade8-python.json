@@ -18,7 +18,8 @@
    "timer_minutes": 45,
    "timer_default_on": false
   },
-  "core_rules": "grade8-core"
+  "core_rules": "grade8-core",
+  "open_through": "SP03"
  },
  "units": [
   {

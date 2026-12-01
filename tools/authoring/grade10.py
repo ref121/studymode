@@ -233,7 +233,7 @@ def main():
             topics[q["unit"]].append(q["topic"])
     data = {
         "schema": 1, "id": "grade10-csharp", "name": "כיתה י' · C#", "code": "ORT RIMON", "language": "csharp",
-        "settings": {"unlock_threshold": 0.85, "first_unit_open": "P01", "streak": True, "stars": [0.5, 0.7, 0.85],
+        "settings": {"unlock_threshold": 0.85, "first_unit_open": "P01", "open_through": "P08", "streak": True, "stars": [0.5, 0.7, 0.85],
                      "mock_exam": {"questions": 20, "timer_minutes": 45, "timer_default_on": True}, "core_rules": None},
         "units": [{"id": u, "title": t, "topics": [{"id": tp, "title": TOPIC_TITLES.get(tp.split(".")[1], tp.split(".")[1])}
                                                     for tp in topics.get(u, [])]} for u, t in UNITS],

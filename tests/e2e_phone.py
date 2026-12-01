@@ -137,7 +137,10 @@ def main():
             page.fill("#code", "champ")
             page.click("#go")
             page.wait_for_selector("text=SP01 · פלט ופונקציה")
-            assert page.locator("text=ייפתח אחרי 85% שליטה ב־SP01").count() == 1
+            # SP01-SP03 are open (where the class is now); SP04 waits for 85% in SP03
+            assert page.locator("text=ייפתח אחרי 85% שליטה ב־SP03").count() == 1
+            assert page.locator('[data-topic="SP03.divmod"]:not([disabled])').count() == 1
+            assert page.locator('[data-topic="SP04.if"][disabled]').count() == 1
             page.screenshot(path=str(OUT / "01-home.png"))
 
             # 2. hint path and wrong-twice path
@@ -186,6 +189,8 @@ def main():
             page.goto(base)
             page.fill("#code", "ort-rimon"); page.click("#go")
             page.wait_for_selector("text=P07 · מערכים")
+            assert page.locator('[data-topic="P08.strings"]:not([disabled])').count() == 1
+            assert page.locator("text=ייפתח אחרי 85% שליטה ב־P08").count() == 1
             page.goto(base + "?preview")
             page.click("#exam")
             assert page.is_checked("#timer")

@@ -18,7 +18,8 @@
    "timer_minutes": 45,
    "timer_default_on": true
   },
-  "core_rules": null
+  "core_rules": null,
+  "open_through": "P08"
  },
  "units": [
   {
