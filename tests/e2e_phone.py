@@ -207,6 +207,11 @@ def main():
                 teacher(page, base, "grade8-python")
                 page.click('[data-topic="SP01.comments"]'); walk(page, Q, {}, OUT); page.wait_for_timeout(300)
                 assert not sent, sent
+                # after leaving teacher mode, the same device still is not counted, even with a class code
+                page.goto(base); page.click("#switch"); page.click("#leave")
+                page.fill("#code", "champ"); page.click("#go"); page.wait_for_selector("[data-topic]")
+                page.click('[data-topic="SP01.comments"]'); walk(page, Q, {}, OUT); page.wait_for_timeout(300)
+                assert not sent, sent
             finally:
                 index_path.write_text(original_index, encoding="utf-8")
                 page.unroute("https://docs.google.com/**")

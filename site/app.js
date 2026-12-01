@@ -24,7 +24,7 @@ let ANALYTICS = null;  // {form, entry} from content/index.json; empty = off
    No name, no device id, no free text a student typed. Not sent in teacher mode, in ?preview, or offline. */
 function track(event, detail) {
   try {
-    if (!ANALYTICS || !ANALYTICS.form || !ANALYTICS.entry || S.teacher || preview || navigator.onLine === false) return;
+    if (!ANALYTICS || !ANALYTICS.form || !ANALYTICS.entry || S.teacher || S.noCount || preview || navigator.onLine === false) return;
     const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
     const device = coarse || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'phone' : 'computer';
     const mode = window.matchMedia && matchMedia('(display-mode: standalone)').matches ? 'app' : 'browser';
@@ -158,7 +158,7 @@ function join(msg, kind) {
     try {
       const idx = await fetchJSON('content/index.json');
       if (idx.teacher && await sha256(idx.teacher.salt + code) === idx.teacher.sha256) {
-        S.teacher = true; save(); return pickClass(idx);
+        S.teacher = true; S.noCount = true; save(); return pickClass(idx);  // the teacher's devices are never counted, even as a student
       }
       ANALYTICS = idx.analytics || null;
       const c = idx.classes.find(x => normCode(x.code) === code);
@@ -224,7 +224,7 @@ function sha256js(bytes) {
 async function pickClass(idx) {
   try { idx = idx || await fetchJSON('content/index.json'); } catch (e) { return join('אין חיבור לאינטרנט.'); }
   app.innerHTML = `<div class="topbar"><h1>מצב מורה</h1><span class="pill">👩‍🏫 מורה</span></div>
-    <p class="muted">בחרו כיתה. במצב מורה כל היחידות פתוחות. זה נשמר רק במכשיר הזה.</p>
+    <p class="muted">בחרו כיתה. במצב מורה כל היחידות פתוחות. זה נשמר רק במכשיר הזה, והמכשיר הזה לא נספר בסטטיסטיקה (גם כשתיכנסו כתלמידים).</p>
     <div class="stack">${idx.classes.map(c => `<button data-cls="${esc(c.id)}"><strong>${esc(c.name)}</strong><br>
       <span class="muted">קוד הכיתה: <code dir="ltr">${esc(c.code)}</code></span></button>`).join('')}</div>
     <div class="footer"><button class="ghost" id="leave">יציאה ממצב מורה</button></div>`;
@@ -233,7 +233,7 @@ async function pickClass(idx) {
     S.cls = { code: c.code, file: c.file, id: c.id }; save();
     try { CLASS = await fetchJSON('content/' + c.file); home(); } catch (e) { join('אין חיבור לאינטרנט.'); }
   });
-  document.getElementById('leave').onclick = () => { S.teacher = false; S.cls = null; save(); join(); };
+  document.getElementById('leave').onclick = () => { S.teacher = false; S.cls = null; save(); join(); };  // noCount stays on
 }
 
 function home() {
