@@ -5,8 +5,8 @@
   "note": "Only a hash of the teacher code is stored. Change the code: python3 tools/teacher_code.py NEWCODE"
  },
  "analytics": {
-  "form": "",
-  "entry": "",
+  "form": "https://docs.google.com/forms/d/e/1FAIpQLSf75W1jguEjOnt5O0x63hKQd4SNQqGneV61XqCUNcq4kpI5Bw/formResponse",
+  "entry": "entry.661450855",
   "note": "Anonymous event counts to a Google Form owned by the teacher. Empty = off. form = .../formResponse URL, entry = entry.NNNN of the one short-answer question."
  }
 }
