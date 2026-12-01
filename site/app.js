@@ -3,7 +3,6 @@
 
 const KEY = 'csp.v1';
 const DAY = 86400000;
-const INTERVALS = [0, 1, 2, 4, 8];          // days until the next review, by box
 const SESSION_SIZE = 10;
 const WRITE_TYPES = new Set([]);             // free code writing: never reveal a full solution
 const TYPE_LABEL = {
@@ -15,7 +14,6 @@ const TYPE_LABEL = {
 const PRAISE = ['מעולה!', 'בדיוק!', 'יפה מאוד!', 'כל הכבוד!', 'אלופים!'];
 
 const app = document.getElementById('app');
-const preview = new URLSearchParams(location.search).has('preview'); // teacher preview: all units open
 let S = load();
 let CLASS = null;
 
@@ -46,16 +44,28 @@ const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.get
 
 /* ---------- progress, mastery, spaced repetition ---------- */
 function rec(id) { return S.progress[id] || (S.progress[id] = { box: 0, seen: 0, wrong: 0, due: 0 }); }
-function qScore(id) { const r = S.progress[id]; return !r ? 0 : r.box >= 2 ? 1 : r.box === 1 ? 0.5 : 0; }
+/* Mastery of a question:
+   - never wrong: one correct first-try answer = mastered (1);
+   - had a mistake: it is in "my mistakes" until two correct first-try answers in a row, on different days (spaced review):
+     one = 0.5, two = 1. */
+function streakOf(r) {
+  if (r.streak === undefined) r.streak = r.wrong ? Math.min(r.box || 0, 2) : ((r.box || 0) >= 1 ? 1 : 0);  // older saved progress
+  return r.streak;
+}
+function qScore(id) {
+  const r = S.progress[id]; if (!r) return 0;
+  const k = streakOf(r);
+  return !r.wrong ? (k >= 1 ? 1 : 0) : k >= 2 ? 1 : k === 1 ? 0.5 : 0;
+}
 function mastery(qs) { return qs.length ? qs.reduce((a, q) => a + qScore(q.id), 0) / qs.length : null; }
 function coreOf(pred) { return CLASS.questions.filter(q => !q.enrichment && pred(q)); }
 function unitQs(u) { return coreOf(q => q.unit === u.id); }
 function topicQs(t) { return coreOf(q => q.topic === t.id); }
 function allTopicQs(t) { return CLASS.questions.filter(q => q.topic === t.id); }
 function unitOpen(i) {
-  // Open: teacher preview, the first unit, and every unit up to settings.open_through (where the class is now).
+  // Open: teacher mode, the first unit, and every unit up to settings.open_through (where the class is now).
   // After that, a unit opens when the previous unit that has questions reaches the threshold (85%).
-  if (preview || i === 0) return true;
+  if (S.teacher || i === 0) return true;
   const through = CLASS.units.findIndex(u => u.id === CLASS.settings.open_through);
   if (i <= through) return true;
   let j = i - 1;
@@ -65,15 +75,16 @@ function unitOpen(i) {
 }
 function openUnitIds() { return new Set(CLASS.units.filter((u, i) => unitOpen(i)).map(u => u.id)); }
 function stars(m) { const n = (CLASS.settings.stars || []).filter(t => (m || 0) >= t).length; return '★'.repeat(n) + `<span class="off">${'★'.repeat(3 - n)}</span>`; }
-function mistakes() { return CLASS.questions.filter(q => { const r = S.progress[q.id]; return r && r.wrong > 0 && r.box < 3; }); }
+function mistakes() { return CLASS.questions.filter(q => { const r = S.progress[q.id]; return r && r.wrong > 0 && streakOf(r) < 2; }); }
 function dueMistakes() { const now = Date.now(); return mistakes().filter(q => S.progress[q.id].due <= now); }
 
 function record(q, outcome) {           // outcome: 'first' | 'second' | 'fail'
   const r = rec(q.id), now = Date.now();
   r.seen++;
-  if (outcome === 'first') { if (now >= r.due) r.box = Math.min(4, r.box + 1); }
-  else { r.wrong++; r.box = outcome === 'second' ? Math.min(r.box, 1) : 0; }
-  r.due = today() + INTERVALS[r.box] * DAY;
+  streakOf(r);
+  if (outcome === 'first') {
+    if (!r.wrong || now >= r.due) { r.streak++; r.due = today() + DAY; }  // a mistake is reviewed again on another day
+  } else { r.wrong++; r.streak = 0; r.due = today(); }
   const t = today();
   if (S.streak.last !== t) { S.streak.days = S.streak.last === t - DAY ? S.streak.days + 1 : 1; S.streak.last = t; }
   save();
@@ -83,11 +94,12 @@ function streakDays() { return S.streak.last >= today() - DAY ? S.streak.days : 
 /* ---------- screens ---------- */
 async function boot() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (S.teacher && !S.cls) return pickClass();
   if (S.cls) {
     // Is the class code still the same? (one tiny static file; offline the check is skipped)
     let idx = null;
     try { idx = await fetchJSON('content/index.json'); } catch (e) { /* offline */ }
-    if (idx) {
+    if (idx && !S.teacher) {
       const c = idx.classes.find(x => x.id === S.cls.id);
       if (!c || normCode(c.code) !== normCode(S.cls.code)) {
         S.cls = null; save();  // progress stays on the device
@@ -119,6 +131,9 @@ function join(msg, kind) {
     if (!code) return;
     try {
       const idx = await fetchJSON('content/index.json');
+      if (idx.teacher && await sha256(idx.teacher.salt + code) === idx.teacher.sha256) {
+        S.teacher = true; save(); return pickClass(idx);
+      }
       const c = idx.classes.find(x => normCode(x.code) === code);
       if (!c) return join('לא מצאנו כיתה עם הקוד הזה. בדקו שוב את הקוד.');
       S.cls = { code: c.code, file: c.file, id: c.id }; save();
@@ -132,6 +147,28 @@ function join(msg, kind) {
   };
   document.getElementById('go').onclick = go;
   document.getElementById('code').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+
+async function sha256(text) {
+  if (!(window.crypto && crypto.subtle)) return '';
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/* teacher mode: any class without its code, every unit open; stored only on this device */
+async function pickClass(idx) {
+  try { idx = idx || await fetchJSON('content/index.json'); } catch (e) { return join('אין חיבור לאינטרנט.'); }
+  app.innerHTML = `<div class="topbar"><h1>מצב מורה</h1><span class="pill">👩‍🏫 מורה</span></div>
+    <p class="muted">בחרו כיתה. במצב מורה כל היחידות פתוחות. זה נשמר רק במכשיר הזה.</p>
+    <div class="stack">${idx.classes.map(c => `<button data-cls="${esc(c.id)}"><strong>${esc(c.name)}</strong><br>
+      <span class="muted">קוד הכיתה: <code dir="ltr">${esc(c.code)}</code></span></button>`).join('')}</div>
+    <div class="footer"><button class="ghost" id="leave">יציאה ממצב מורה</button></div>`;
+  app.querySelectorAll('[data-cls]').forEach(b => b.onclick = async () => {
+    const c = idx.classes.find(x => x.id === b.dataset.cls);
+    S.cls = { code: c.code, file: c.file, id: c.id }; save();
+    try { CLASS = await fetchJSON('content/' + c.file); home(); } catch (e) { join('אין חיבור לאינטרנט.'); }
+  });
+  document.getElementById('leave').onclick = () => { S.teacher = false; S.cls = null; save(); join(); };
 }
 
 function home() {
@@ -155,7 +192,7 @@ function home() {
   }).join('');
   app.innerHTML = `
     <div class="topbar"><div><h1>${esc(CLASS.name)}</h1><span class="muted">בהצלחה בתרגול!</span></div>
-      <span class="pill" title="ימים ברצף">🔥 ${streakDays()}</span></div>
+      <span>${S.teacher ? '<span class="pill">👩‍🏫 מורה</span> ' : ''}<span class="pill" title="ימים ברצף">🔥 ${streakDays()}</span></span></div>
     <div class="grid2" style="margin-top:12px">
       <button id="mist"><strong>הטעויות שלי</strong><br><span class="muted">${due ? due + ' לחזרה היום' : all ? 'אין חזרות להיום' : 'עוד אין טעויות'}</span></button>
       <button id="exam"><strong>מבחן מדומה</strong><br><span class="muted">כמו במבחן, בלי רמזים</span></button>
@@ -163,7 +200,7 @@ function home() {
     <section class="card"><h2>תרגול לפי סוג שאלה</h2><div class="chips typechips">${typeChips()}</div></section>
     ${units}
     <div class="footer"><p class="muted">ההתקדמות נשמרת רק במכשיר הזה.</p>
-      <button class="ghost" id="switch">החלפת כיתה</button></div>`;
+      <button class="ghost" id="switch">${S.teacher ? 'בחירת כיתה (מצב מורה)' : 'החלפת כיתה'}</button></div>`;
   app.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => {
     const t = CLASS.units.flatMap(u => u.topics).find(x => x.id === b.dataset.topic);
     practice(pick(allTopicQs(t)), t.title);
@@ -177,7 +214,10 @@ function home() {
     const open = openUnitIds();
     practice(pick(coreOf(q => q.type === b.dataset.type && open.has(q.unit))), TYPE_LABEL[b.dataset.type]);
   });
-  document.getElementById('switch').onclick = () => { if (confirm('לעבור לכיתה אחרת? ההתקדמות של הכיתה הזו תישאר במכשיר.')) { S.cls = null; save(); join(); } };
+  document.getElementById('switch').onclick = () => {
+    if (S.teacher) return pickClass();
+    if (confirm('לעבור לכיתה אחרת? ההתקדמות של הכיתה הזו תישאר במכשיר.')) { S.cls = null; save(); join(); }
+  };
 }
 
 function typeChips() {
@@ -186,9 +226,13 @@ function typeChips() {
   return Object.keys(TYPE_LABEL).filter(t => counts[t]).map(t => `<button data-type="${t}">${TYPE_LABEL[t]}</button>`).join('');
 }
 
-function pick(qs) {            // unseen first, then due, then weakest
+function pick(qs) {            // not yet mastered first (unseen, then weakest); mastered ones last
   const now = Date.now();
-  const key = q => { const r = S.progress[q.id]; return !r ? 0 : r.due <= now ? 1 + r.box : 10 + r.box; };
+  const key = q => {
+    const r = S.progress[q.id]; if (!r) return 0;
+    if (qScore(q.id) === 1) return 10;
+    return r.wrong && r.due > now ? 5 : 1 + streakOf(r);
+  };
   return shuffle(qs).sort((a, b) => key(a) - key(b)).slice(0, SESSION_SIZE);
 }
 
@@ -203,7 +247,8 @@ function practice(queue, title, review) {
   const summary = () => {
     app.innerHTML = `<div class="card stack"><h1>${right === queue.length ? 'סיבוב מושלם! 🎉' : 'סיימתם סיבוב! 👏'}</h1>
       <p>ענית נכון על <span class="num">${right}</span> מתוך <span class="num">${queue.length}</span> שאלות.</p>
-      ${review ? '<p class="muted">שאלה יוצאת מ"הטעויות שלי" אחרי שעונים עליה נכון בכמה ימים שונים.</p>' : ''}
+      ${review ? '<p class="muted">שאלה יוצאת מ"הטעויות שלי" אחרי שתי תשובות נכונות ברצף, בימים שונים.</p>'
+        : mastery(queue.filter(q => !q.enrichment)) === 1 ? '<p>⭐ כל השאלות כאן בשליטה. אפשר לעבור לנושא הבא!</p>' : ''}
       <button class="primary" id="home">חזרה לדף הבית</button></div>`;
     document.getElementById('home').onclick = home;
   };

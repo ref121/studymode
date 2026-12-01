@@ -100,6 +100,14 @@ def memory_key(q):
     return key
 
 
+def teacher(page, base, class_id):
+    page.goto(base)
+    page.fill("#code", "sudo"); page.click("#go")
+    page.wait_for_selector("text=מצב מורה")
+    page.click(f'[data-cls="{class_id}"]')
+    page.wait_for_selector("[data-topic]")
+
+
 def walk(page, Q, shots, out):
     """Answer every question of the open practice session (correctly)."""
     n = 0
@@ -143,8 +151,22 @@ def main():
             assert page.locator('[data-topic="SP04.if"][disabled]').count() == 1
             page.screenshot(path=str(OUT / "01-home.png"))
 
+            # teacher mode: wrong teacher code is rejected; SUDO opens the class picker
+            page.evaluate("localStorage.clear()")
+            page.goto(base)
+            page.fill("#code", "sudoo"); page.click("#go")
+            page.wait_for_selector("text=לא מצאנו כיתה")
+            teacher(page, base, "grade8-python")
+            assert page.locator('[data-topic="SP05.for"]:not([disabled])').count() == 1
+
+            # scoring: one round of correct first-try answers masters a topic (3 stars)
+            page.click('[data-topic="SP01.print"]')
+            walk(page, Q, {}, OUT)
+            page.click("text=חזרה לדף הבית")
+            assert page.locator('[data-topic="SP01.print"] .stars .off').inner_text() == "", "topic not mastered after a perfect round"
+
             # 2. hint path and wrong-twice path
-            page.goto(base + "?preview")
+            page.goto(base)
             page.click('[data-topic="SP03.input"]')
             seen = 0
             while page.locator("article[data-qid]").count():
@@ -168,14 +190,14 @@ def main():
                     shots[qid] = "06-draw"
             answered = 0
             for topic in [t["id"] for u in DATA["units"] for t in u["topics"]]:
-                page.goto(base + "?preview")
+                page.goto(base)
                 page.click(f'[data-topic="{topic}"]')
                 answered += walk(page, Q, shots, OUT)
                 page.wait_for_selector("text=חזרה לדף הבית")
             assert answered >= 50, answered
 
             # 4. mistakes come back for review today; mock exam has no timer by default and no feedback
-            page.goto(base + "?preview")
+            page.goto(base)
             assert "לחזרה היום" in page.inner_text("#mist"), page.inner_text("#mist")
             page.click("#exam")
             assert not page.is_checked("#timer")
@@ -184,28 +206,37 @@ def main():
                 answer(page, Q[page.get_attribute("article[data-qid]", "data-qid")])
             page.wait_for_selector("text=ציון:")
 
-            # 5. grade 10: timer on by default; the new C# types
+            # 5. grade 10 as a student: P01-P08 open, P09 waits; then as the teacher for the new C# types
             page.evaluate("localStorage.clear()")
             page.goto(base)
             page.fill("#code", "ort-rimon"); page.click("#go")
             page.wait_for_selector("text=P07 · מערכים")
             assert page.locator('[data-topic="P08.strings"]:not([disabled])').count() == 1
             assert page.locator("text=ייפתח אחרי 85% שליטה ב־P08").count() == 1
-            page.goto(base + "?preview")
+            page.evaluate("localStorage.clear()")
+            teacher(page, base, "grade10-csharp")
+            page.goto(base)
             page.click("#exam")
             assert page.is_checked("#timer")
             shots10 = {"C-mem-06": "07-memory-object", "C-mem-10": "08-memory-array", "C-cond-05": "09-cond", "C-loop-12": "10-loop"}
             for topic in ("P13.memory", "P07.memory", "P03.cond", "P06.loopfill", "P02.cond", "P07.arrays", "P09.memory"):
-                page.goto(base + "?preview")
+                page.goto(base)
                 page.click(f'[data-topic="{topic}"]')
                 walk(page, Q10, shots10, OUT)
-            page.goto(base + "?preview")
+            page.goto(base)
             page.screenshot(path=str(OUT / "11-home-grade10.png"), full_page=True)
 
             # 6. the teacher changes the class code: same code -> straight in; new code -> asked once, progress kept
-            stars_before = page.inner_text("#app")
+            page.evaluate("localStorage.clear()")
+            page.goto(base)
+            page.fill("#code", "ort rimon"); page.click("#go")
+            page.wait_for_selector("[data-topic]")
+            page.click('[data-topic="P07.memory"]')
+            answer(page, Q10[page.get_attribute("article[data-qid]", "data-qid")])
+            page.wait_for_selector(".feedback")
             page.goto(base)
             page.wait_for_selector("[data-topic]")
+            stars_before = page.inner_text("#app")
             index_path = SITE / "content" / "index.json"
             original = index_path.read_text(encoding="utf-8")
             try:
@@ -219,8 +250,6 @@ def main():
                 page.fill("#code", "ort rimon"); page.click("#go")
                 page.wait_for_selector("text=לא מצאנו כיתה")
                 page.fill("#code", "new code"); page.click("#go")
-                page.wait_for_selector("[data-topic]")
-                page.goto(base + "?preview")
                 page.wait_for_selector("[data-topic]")
                 assert page.inner_text("#app") == stars_before, "progress was lost"
             finally:

@@ -1,5 +1,5 @@
 /* Offline support: the app shell is cached on install; content is network-first with a cached fallback. */
-const VERSION = 'csp-v4';  // bump on every change to the app files
+const VERSION = 'csp-v6';  // bump on every change to the app files
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -464,7 +464,12 @@ def main() -> int:
     index_path = OUT / "index.json"
     index = json.loads(index_path.read_text(encoding="utf-8")) if only and index_path.exists() else {"classes": []}
     all_ok = True
+    site_cfg = CONTENT / "site.json"
+    if site_cfg.exists():
+        index["teacher"] = {k: v for k, v in json.loads(site_cfg.read_text(encoding="utf-8"))["teacher"].items() if k != "note"}
     for path in sorted(CONTENT.glob("*.json")):
+        if path.name == "site.json":
+            continue
         if only and path.stem != only:
             continue
         site, report = build_class(path)
