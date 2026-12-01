@@ -466,7 +466,10 @@ def main() -> int:
     all_ok = True
     site_cfg = CONTENT / "site.json"
     if site_cfg.exists():
-        index["teacher"] = {k: v for k, v in json.loads(site_cfg.read_text(encoding="utf-8"))["teacher"].items() if k != "note"}
+        cfg = json.loads(site_cfg.read_text(encoding="utf-8"))
+        for key in ("teacher", "analytics"):
+            if key in cfg:
+                index[key] = {k: v for k, v in cfg[key].items() if k != "note"}
     for path in sorted(CONTENT.glob("*.json")):
         if path.name == "site.json":
             continue

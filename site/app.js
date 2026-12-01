@@ -17,6 +17,19 @@ const app = document.getElementById('app');
 const preview = new URLSearchParams(location.search).has('preview'); // quick look: all units open on this visit
 let S = load();
 let CLASS = null;
+let ANALYTICS = null;  // {form, entry} from content/index.json; empty = off
+
+/* Anonymous counting: one short line per event to the teacher's Google Form, e.g. "open|grade8-python|phone".
+   No name, no id, no answers. Not sent in teacher mode, in ?preview, or offline. */
+function track(event) {
+  try {
+    if (!ANALYTICS || !ANALYTICS.form || !ANALYTICS.entry || S.teacher || preview || navigator.onLine === false) return;
+    const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    const device = coarse || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'phone' : 'computer';
+    const body = new URLSearchParams({ [ANALYTICS.entry]: [event, (S.cls && S.cls.id) || '-', device].join('|') });
+    fetch(ANALYTICS.form, { method: 'POST', mode: 'no-cors', body }).catch(() => {});
+  } catch (e) { /* counting must never break practice */ }
+}
 
 /* ---------- storage ---------- */
 function load() {
@@ -100,6 +113,7 @@ async function boot() {
     // Is the class code still the same? (one tiny static file; offline the check is skipped)
     let idx = null;
     try { idx = await fetchJSON('content/index.json'); } catch (e) { /* offline */ }
+    if (idx) ANALYTICS = idx.analytics || null;
     if (idx && !S.teacher) {
       const c = idx.classes.find(x => x.id === S.cls.id);
       if (!c || normCode(c.code) !== normCode(S.cls.code)) {
@@ -108,7 +122,7 @@ async function boot() {
       }
       S.cls.file = c.file;
     }
-    try { CLASS = await fetchJSON('content/' + S.cls.file); return home(); }
+    try { CLASS = await fetchJSON('content/' + S.cls.file); track('open'); return home(); }
     catch (e) { /* offline with no cache, or the class was removed */ }
   }
   join();
@@ -135,10 +149,11 @@ function join(msg, kind) {
       if (idx.teacher && await sha256(idx.teacher.salt + code) === idx.teacher.sha256) {
         S.teacher = true; save(); return pickClass(idx);
       }
+      ANALYTICS = idx.analytics || null;
       const c = idx.classes.find(x => normCode(x.code) === code);
       if (!c) return join('לא מצאנו כיתה עם הקוד הזה. בדקו שוב את הקוד.');
       S.cls = { code: c.code, file: c.file, id: c.id }; save();
-      CLASS = await fetchJSON('content/' + c.file); home();
+      CLASS = await fetchJSON('content/' + c.file); track('join'); home();
     } catch (e) {
       // offline, or the site was published without its content (a server answer such as 404)
       join(e.message && /^\d+$/.test(e.message) && navigator.onLine !== false
@@ -277,6 +292,7 @@ function pick(qs) {            // not yet mastered first (unseen, then weakest);
 
 /* ---------- practice ---------- */
 function practice(queue, title, review) {
+  track(review ? 'review_start' : 'practice_start');
   let i = 0, right = 0;
   const next = () => {
     if (i >= queue.length) return summary();
@@ -284,6 +300,7 @@ function practice(queue, title, review) {
     showQuestion(q, { title, pos: `${i}/${queue.length}`, exam: false, onDone: ok => { if (ok) right++; next(); } });
   };
   const summary = () => {
+    track(review ? 'review_done' : 'round_done');
     app.innerHTML = `<div class="card stack"><h1>${right === queue.length ? 'סיבוב מושלם! 🎉' : 'סיימתם סיבוב! 👏'}</h1>
       <p>ענית נכון על <span class="num">${right}</span> מתוך <span class="num">${queue.length}</span> שאלות.</p>
       ${review ? '<p class="muted">שאלה יוצאת מ"הטעויות שלי" אחרי שתי תשובות נכונות ברצף, בימים שונים.</p>'
@@ -572,6 +589,7 @@ function exam(qs, minutes) {
       onDone: ok => { results.push({ q, ok }); if (!ok) record(q, 'fail'); else record(q, 'first'); next(); } });
   };
   const finish = () => {
+    track('exam_done');
     const right = results.filter(r => r.ok).length;
     const byTopic = {};
     results.forEach(r => { const t = byTopic[r.q.topic] || (byTopic[r.q.topic] = [0, 0]); t[1]++; if (r.ok) t[0]++; });

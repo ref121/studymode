@@ -6,6 +6,7 @@ tries the hint path and the wrong-twice path, and saves screenshots.
 Needs: playwright + a Chrome/Chromium binary.
 """
 import json
+import urllib.parse
 import subprocess
 import sys
 import time
@@ -150,6 +151,43 @@ def main():
             assert page.locator('[data-topic="SP03.divmod"]:not([disabled])').count() == 1
             assert page.locator('[data-topic="SP04.if"][disabled]').count() == 1
             page.screenshot(path=str(OUT / "01-home.png"))
+
+            # anonymous counting: student events reach the form; nothing identifying; nothing from the teacher
+            sent = []
+            def grab(route):
+                sent.append(route.request.post_data or "")
+                route.fulfill(status=200, body="ok")
+            page.route("https://docs.google.com/**", grab)
+            index_path = SITE / "content" / "index.json"
+            original_index = index_path.read_text(encoding="utf-8")
+            try:
+                idx = json.loads(original_index)
+                idx["analytics"] = {"form": "https://docs.google.com/forms/d/e/TEST/formResponse", "entry": "entry.1"}
+                index_path.write_text(json.dumps(idx, ensure_ascii=False), encoding="utf-8")
+                page.evaluate("localStorage.clear()")
+                page.goto(base)
+                page.fill("#code", "champ"); page.click("#go")
+                page.wait_for_selector("[data-topic]")
+                page.click('[data-topic="SP01.comments"]')
+                walk(page, Q, {}, OUT)
+                page.wait_for_timeout(300)
+                events = [urllib.parse.parse_qs(b).get("entry.1", [""])[0] for b in sent]
+                assert "join|grade8-python|phone" in events and "practice_start|grade8-python|phone" in events \
+                    and "round_done|grade8-python|phone" in events, events
+                page.goto(base); page.wait_for_selector("[data-topic]"); page.wait_for_timeout(300)
+                assert any(e.startswith("open|") for e in [urllib.parse.parse_qs(b).get("entry.1", [""])[0] for b in sent])
+                sent.clear()
+                page.evaluate("localStorage.clear()")
+                teacher(page, base, "grade8-python")
+                page.click('[data-topic="SP01.comments"]'); walk(page, Q, {}, OUT); page.wait_for_timeout(300)
+                assert not sent, sent
+            finally:
+                index_path.write_text(original_index, encoding="utf-8")
+                page.unroute("https://docs.google.com/**")
+            page.evaluate("localStorage.clear()")
+            page.goto(base)
+            page.fill("#code", "champ"); page.click("#go")
+            page.wait_for_selector("[data-topic]")
 
             # ?preview: all units open on this visit, without changing the saved class
             page.goto(base + "?preview")

@@ -1,5 +1,5 @@
 /* Offline support: everything is network-first (so phones get updates right away), with the cache as a fallback offline. */
-const VERSION = 'csp-v7';  // bump on every change to the app files
+const VERSION = 'csp-v8';  // bump on every change to the app files
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

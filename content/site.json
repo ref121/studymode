@@ -3,5 +3,10 @@
   "salt": "studymode-teacher-5793576e86dfe6d1",
   "sha256": "e3cb6ec2abf4c7d49245964daf75dac5788aba882f57ade4e04d25e36ebce476",
   "note": "Only a hash of the teacher code is stored. Change the code: python3 tools/teacher_code.py NEWCODE"
+ },
+ "analytics": {
+  "form": "",
+  "entry": "",
+  "note": "Anonymous event counts to a Google Form owned by the teacher. Empty = off. form = .../formResponse URL, entry = entry.NNNN of the one short-answer question."
  }
 }
