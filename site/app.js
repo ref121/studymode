@@ -14,6 +14,7 @@ const TYPE_LABEL = {
 const PRAISE = ['מעולה!', 'בדיוק!', 'יפה מאוד!', 'כל הכבוד!', 'אלופים!'];
 
 const app = document.getElementById('app');
+const preview = new URLSearchParams(location.search).has('preview'); // quick look: all units open on this visit
 let S = load();
 let CLASS = null;
 
@@ -65,7 +66,7 @@ function allTopicQs(t) { return CLASS.questions.filter(q => q.topic === t.id); }
 function unitOpen(i) {
   // Open: teacher mode, the first unit, and every unit up to settings.open_through (where the class is now).
   // After that, a unit opens when the previous unit that has questions reaches the threshold (85%).
-  if (S.teacher || i === 0) return true;
+  if (S.teacher || preview || i === 0) return true;
   const through = CLASS.units.findIndex(u => u.id === CLASS.settings.open_through);
   if (i <= through) return true;
   let j = i - 1;
@@ -150,9 +151,47 @@ function join(msg, kind) {
 }
 
 async function sha256(text) {
-  if (!(window.crypto && crypto.subtle)) return '';
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  const bytes = new TextEncoder().encode(text);
+  if (window.crypto && crypto.subtle) {
+    try {
+      const buf = await crypto.subtle.digest('SHA-256', bytes);
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) { /* fall through */ }
+  }
+  return sha256js(bytes);  // e.g. a page opened over plain http, where crypto.subtle is missing
+}
+function sha256js(bytes) {
+  const K = [], H = [];
+  const isPrime = n => { for (let f = 2; f * f <= n; f++) if (n % f === 0) return false; return true; };
+  for (let n = 2, i = 0; i < 64; n++) if (isPrime(n)) {
+    if (i < 8) H[i] = (Math.pow(n, 1 / 2) * 2 ** 32) | 0;
+    K[i++] = (Math.pow(n, 1 / 3) * 2 ** 32) | 0;
+  }
+  const l = bytes.length, words = [];
+  const padded = new Uint8Array(((l + 9 + 63) >> 6) << 6);
+  padded.set(bytes); padded[l] = 0x80;
+  const bits = l * 8;
+  padded[padded.length - 4] = bits >>> 24; padded[padded.length - 3] = bits >>> 16;
+  padded[padded.length - 2] = bits >>> 8; padded[padded.length - 1] = bits;
+  for (let i = 0; i < padded.length; i += 4) words.push((padded[i] << 24) | (padded[i + 1] << 16) | (padded[i + 2] << 8) | padded[i + 3]);
+  const rot = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let j = 0; j < words.length; j += 16) {
+    const w = words.slice(j, j + 16);
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      if (i >= 16) {
+        const s0 = rot(w[i - 15], 7) ^ rot(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        const s1 = rot(w[i - 2], 17) ^ rot(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      const t1 = (h + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+      const t2 = ((rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
 }
 
 /* teacher mode: any class without its code, every unit open; stored only on this device */

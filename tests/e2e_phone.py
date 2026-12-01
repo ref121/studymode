@@ -151,6 +151,12 @@ def main():
             assert page.locator('[data-topic="SP04.if"][disabled]').count() == 1
             page.screenshot(path=str(OUT / "01-home.png"))
 
+            # ?preview: all units open on this visit, without changing the saved class
+            page.goto(base + "?preview")
+            page.wait_for_selector('[data-topic="SP05.for"]:not([disabled])')
+            page.goto(base)
+            page.wait_for_selector('[data-topic="SP04.if"][disabled]')
+
             # teacher mode: wrong teacher code is rejected; SUDO opens the class picker
             page.evaluate("localStorage.clear()")
             page.goto(base)
