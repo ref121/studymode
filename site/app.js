@@ -78,30 +78,42 @@ function streakDays() { return S.streak.last >= today() - DAY ? S.streak.days : 
 async function boot() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (S.cls) {
+    // Is the class code still the same? (one tiny static file; offline the check is skipped)
+    let idx = null;
+    try { idx = await fetchJSON('content/index.json'); } catch (e) { /* offline */ }
+    if (idx) {
+      const c = idx.classes.find(x => x.id === S.cls.id);
+      if (!c || normCode(c.code) !== normCode(S.cls.code)) {
+        S.cls = null; save();  // progress stays on the device
+        return join('קוד הכיתה התחלף. הקלידו את הקוד החדש, וההתקדמות שלכם תחכה לכם.', 'hint');
+      }
+      S.cls.file = c.file;
+    }
     try { CLASS = await fetchJSON('content/' + S.cls.file); return home(); }
     catch (e) { /* offline with no cache, or the class was removed */ }
   }
   join();
 }
+const normCode = s => String(s).toUpperCase().replace(/[\s\-_]/g, '');
 async function fetchJSON(url) { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); return r.json(); }
 
-function join(msg) {
+function join(msg, kind) {
   app.innerHTML = `
     <h1>מתרגלים קוד</h1>
     <p class="muted">מקלידים את קוד הכיתה שקיבלתם מהמורה, ומתחילים לתרגל.</p>
     <div class="card stack">
       <label for="code">קוד כיתה</label>
-      <input id="code" class="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="לדוגמה: PY8-DEMO">
+      <input id="code" class="ltr" autocomplete="off" autocapitalize="characters" dir="ltr" spellcheck="false" placeholder="הקוד מהמורה">
       <button class="primary" id="go">כניסה</button>
-      ${msg ? `<div class="feedback bad">${esc(msg)}</div>` : ''}
+      ${msg ? `<div class="feedback ${kind || 'bad'}">${esc(msg)}</div>` : ''}
     </div>
     <p class="muted footer">אין הרשמה ואין איסוף מידע. ההתקדמות נשמרת רק במכשיר הזה.</p>`;
   const go = async () => {
-    const code = document.getElementById('code').value.trim().toUpperCase();
+    const code = normCode(document.getElementById('code').value);
     if (!code) return;
     try {
       const idx = await fetchJSON('content/index.json');
-      const c = idx.classes.find(x => String(x.code).toUpperCase() === code);
+      const c = idx.classes.find(x => normCode(x.code) === code);
       if (!c) return join('לא מצאנו כיתה עם הקוד הזה. בדקו שוב את הקוד.');
       S.cls = { code: c.code, file: c.file, id: c.id }; save();
       CLASS = await fetchJSON('content/' + c.file); home();

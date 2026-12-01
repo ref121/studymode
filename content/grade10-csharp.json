@@ -2,8 +2,7 @@
  "schema": 1,
  "id": "grade10-csharp",
  "name": "כיתה י' · C#",
- "code": "CS10-DEMO",
- "code_note": "קוד זמני. רפאל יקבע את הקוד הסופי.",
+ "code": "ORT RIMON",
  "language": "csharp",
  "settings": {
   "unlock_threshold": 0.85,

@@ -35,6 +35,8 @@ def answer(page, q, wrong=False):
         else:
             page.locator(f'#ia .option[data-i="{q["answer"]}"]').click()
     elif t in ("pseudo", "parsons") and q.get("lines"):
+        while page.locator("#slot button").count():  # after a wrong try the old order stays: clear it
+            page.locator("#slot button").first.click()
         order = list(reversed(q["answer"])) if wrong else q["answer"]
         for i in order:
             page.locator("#pool button", has_text=q["lines"][i]).first.click()
@@ -132,7 +134,7 @@ def main():
 
             # 1. grade 8: join; SP02 onwards locked until 85% in SP01
             page.goto(base)
-            page.fill("#code", "py8-demo")
+            page.fill("#code", "champ")
             page.click("#go")
             page.wait_for_selector("text=SP01 · פלט ופונקציה")
             assert page.locator("text=ייפתח אחרי 85% שליטה ב־SP01").count() == 1
@@ -182,7 +184,7 @@ def main():
             # 5. grade 10: timer on by default; the new C# types
             page.evaluate("localStorage.clear()")
             page.goto(base)
-            page.fill("#code", "cs10-demo"); page.click("#go")
+            page.fill("#code", "ort-rimon"); page.click("#go")
             page.wait_for_selector("text=P07 · מערכים")
             page.goto(base + "?preview")
             page.click("#exam")
@@ -194,6 +196,30 @@ def main():
                 walk(page, Q10, shots10, OUT)
             page.goto(base + "?preview")
             page.screenshot(path=str(OUT / "11-home-grade10.png"), full_page=True)
+
+            # 6. the teacher changes the class code: same code -> straight in; new code -> asked once, progress kept
+            stars_before = page.inner_text("#app")
+            page.goto(base)
+            page.wait_for_selector("[data-topic]")
+            index_path = SITE / "content" / "index.json"
+            original = index_path.read_text(encoding="utf-8")
+            try:
+                idx = json.loads(original)
+                for c in idx["classes"]:
+                    if c["id"] == "grade10-csharp":
+                        c["code"] = "NEW CODE"
+                index_path.write_text(json.dumps(idx, ensure_ascii=False), encoding="utf-8")
+                page.goto(base)
+                page.wait_for_selector("text=קוד הכיתה התחלף")
+                page.fill("#code", "ort rimon"); page.click("#go")
+                page.wait_for_selector("text=לא מצאנו כיתה")
+                page.fill("#code", "new code"); page.click("#go")
+                page.wait_for_selector("[data-topic]")
+                page.goto(base + "?preview")
+                page.wait_for_selector("[data-topic]")
+                assert page.inner_text("#app") == stars_before, "progress was lost"
+            finally:
+                index_path.write_text(original, encoding="utf-8")
             b.close()
     finally:
         server.terminate()

@@ -232,8 +232,7 @@ def main():
         if q["topic"] not in topics[q["unit"]]:
             topics[q["unit"]].append(q["topic"])
     data = {
-        "schema": 1, "id": "grade10-csharp", "name": "כיתה י' · C#", "code": "CS10-DEMO",
-        "code_note": "קוד זמני. רפאל יקבע את הקוד הסופי.", "language": "csharp",
+        "schema": 1, "id": "grade10-csharp", "name": "כיתה י' · C#", "code": "ORT RIMON", "language": "csharp",
         "settings": {"unlock_threshold": 0.85, "first_unit_open": "P01", "streak": True, "stars": [0.5, 0.7, 0.85],
                      "mock_exam": {"questions": 20, "timer_minutes": 45, "timer_default_on": True}, "core_rules": None},
         "units": [{"id": u, "title": t, "topics": [{"id": tp, "title": TOPIC_TITLES.get(tp.split(".")[1], tp.split(".")[1])}

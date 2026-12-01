@@ -1,9 +1,8 @@
 {
  "schema": 1,
  "id": "grade8-python",
- "name": "כיתה ח' · Python Core",
- "code": "PY8-DEMO",
- "code_note": "קוד זמני לאב־טיפוס. רפאל יקבע את הקוד הסופי.",
+ "name": "כיתות ז'–ח' · Python Core",
+ "code": "CHAMP",
  "language": "python",
  "settings": {
   "unlock_threshold": 0.85,
