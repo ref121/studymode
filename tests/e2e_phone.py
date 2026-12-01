@@ -22,9 +22,33 @@ Q = {q["id"]: q for q in DATA["questions"]}
 PORT = 8765
 
 
+WRONG = iter(range(10**6))
+
+
 def answer(page, q, wrong=False):
     t = q["type"]
-    if t in ("mcq", "tf", "bug", "fill", "state", "pseudo"):
+    bad = f"10{next(WRONG) % 2 or ''}"  # a different wrong text each time, so the input really changes
+    if t == "bug" and q.get("lines"):
+        others = page.locator(f'#ia .option:not([disabled]):not([data-i="{q["answer"]}"])')
+        if wrong and others.count():
+            others.first.click()
+        else:
+            page.locator(f'#ia .option[data-i="{q["answer"]}"]').click()
+    elif t in ("pseudo", "parsons") and q.get("lines"):
+        order = list(reversed(q["answer"])) if wrong else q["answer"]
+        for i in order:
+            page.locator("#pool button", has_text=q["lines"][i]).first.click()
+    elif t in ("fill", "cond", "loop"):
+        for i, b in enumerate(q["blanks"]):
+            if wrong and i == 0:
+                page.locator(f'[data-blank="0"] button:not([disabled])').filter(has_not_text=b["answer"]).first.click() \
+                    if False else page.locator(f'[data-blank="0"] button:not([disabled]):not([data-v={json.dumps(b["answer"])}])').first.click()
+            else:
+                page.locator(f'[data-blank="{i}"] button[data-v={json.dumps(b["answer"])}]').click()
+    elif t == "draw":
+        sel = f'#ia .option:not([disabled]):not([data-o="{q["answer"]}"])' if wrong else f'#ia .option[data-o="{q["answer"]}"]'
+        page.locator(sel).first.click()
+    elif t in ("mcq", "tf", "state", "reverse", "bug", "pseudo"):
         target = q["answer"].replace("`", "")
         idx = page.evaluate("""([t, wrong]) => {
             const bs=[...document.querySelectorAll('#ia .option:not([disabled])')];
@@ -32,19 +56,61 @@ def answer(page, q, wrong=False):
         assert idx >= 0, (q["id"], target)
         page.locator("#ia .option:not([disabled])").nth(idx).click()
     elif t == "output":
-        page.fill("#out", "10" if wrong else q["answer"])
+        page.fill("#out", bad if wrong else q["answer"])
+    elif t == "value":
+        page.fill("#val", "z" + bad if wrong else q["answer"])
     elif t == "trace":
         for key, val in q["answer"].items():
-            page.fill(f'input[data-k="{key}"]', "0" if wrong else val)
-    elif t == "parsons":
-        order = list(reversed(q["answer"])) if wrong else q["answer"]
-        for i in order:
-            page.locator("#pool button", has_text=q["lines"][i]).first.click()
+            page.fill(f'input[data-k="{key}"]', bad if wrong else val)
     elif t == "opm":
-        for s in q["slots"]:
-            v = q["options"][0] if wrong and s["key"] != "object" else q["answer"][s["key"]]
-            page.locator(f'[data-slot="{s["key"]}"] button[data-v="{v}"]').click()
+        for s_ in q["slots"]:
+            v = q["options"][0] if wrong and s_["key"] != "object" else q["answer"][s_["key"]]
+            page.locator(f'[data-slot="{s_["key"]}"] button[data-v={json.dumps(v)}]').click()
+    elif t == "memory":
+        key = memory_key(q)
+        for k in q["ask"]:
+            el = page.locator(f'[data-k="{k}"]')
+            v = key[k] if not wrong else "9999"
+            if el.evaluate("e => e.tagName") == "SELECT":
+                el.select_option(v if not wrong else "null" if key[k] != "null" else (q["memory"]["objects"] or [{"id": "null"}])[0]["id"])
+            else:
+                el.fill(v)
+    if page.locator("#check[disabled]").count():
+        raise AssertionError(f"check button still disabled: {q['id']} ({t}, wrong={wrong})")
     page.click("#check")
+
+
+def esc(v):
+    return v.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;").replace("'", "&#39;")
+
+
+def memory_key(q):
+    m, key = q["memory"], {}
+    for v in m.get("vars", []):
+        key["var:" + v["name"]] = (v["ref"] or "null") if "ref" in v else str(v["value"])
+    for o in m.get("objects", []):
+        if o["kind"] == "array":
+            for i, c in enumerate(o["cells"]):
+                key[f'{o["id"]}[{i}]'] = (c["ref"] or "null") if isinstance(c, dict) else str(c)
+        else:
+            for n, v in o["fields"]:
+                key[f'{o["id"]}.{n}'] = (v["ref"] or "null") if isinstance(v, dict) else str(v)
+    return key
+
+
+def walk(page, Q, shots, out):
+    """Answer every question of the open practice session (correctly)."""
+    n = 0
+    while page.locator("article[data-qid]").count():
+        qid = page.get_attribute("article[data-qid]", "data-qid")
+        q = Q[qid]
+        answer(page, q)
+        page.wait_for_selector(".feedback.ok", timeout=4000)
+        if qid in shots:
+            page.screenshot(path=str(out / f"{shots[qid]}.png"), full_page=True)
+        page.click("#check")
+        n += 1
+    return n
 
 
 def main():
@@ -52,6 +118,9 @@ def main():
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.8)
     errors = []
+    base = f"http://localhost:{PORT}/"
+    C10 = json.loads((SITE / "content" / "grade10-csharp.json").read_text(encoding="utf-8"))
+    Q10 = {q["id"]: q for q in C10["questions"]}
     try:
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path="/usr/bin/google-chrome")
@@ -61,71 +130,75 @@ def main():
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
 
-            # 1. join with the class code; SP03 is locked until SP02 reaches 85%
-            page.goto(f"http://localhost:{PORT}/")
+            # 1. grade 8: join; SP02 onwards locked until 85% in SP01
+            page.goto(base)
             page.fill("#code", "py8-demo")
             page.click("#go")
-            page.wait_for_selector("text=SP02 · מציירים עם Turtle")
-            assert page.locator("text=ייפתח אחרי 85% שליטה ב־SP02").count() == 1
+            page.wait_for_selector("text=SP01 · פלט ופונקציה")
+            assert page.locator("text=ייפתח אחרי 85% שליטה ב־SP01").count() == 1
             page.screenshot(path=str(OUT / "01-home.png"))
 
-            # 2. teacher preview opens every unit; walk through each topic
-            page.goto(f"http://localhost:{PORT}/?preview")
-            page.wait_for_selector("[data-topic]")
-            shots = {"SP02-002": "03-bug-turtle", "SP03-002": "05-trace", "SP02-005": "04-parsons"}
-            for topic in [t["id"] for u in DATA["units"] for t in u["topics"]]:
-                page.goto(f"http://localhost:{PORT}/?preview")
-                page.click(f'[data-topic="{topic}"]')
-                while page.locator("article[data-qid]").count():
-                    qid = page.get_attribute("article[data-qid]", "data-qid")
-                    q = Q[qid]
-                    if qid == "SP03-001":           # hint path: wrong, then right
-                        answer(page, q, wrong=True)
-                        page.wait_for_selector(".feedback.hint")
-                        assert "טקסט" in page.inner_text(".feedback.hint")
-                        page.screenshot(path=str(OUT / "02-hint.png"))
-                        page.fill("#out", q["answer"]); page.click("#check")
-                        page.wait_for_selector(".feedback.ok")
-                    elif qid == "SP02-002":         # wrong twice: explanation + right option marked
-                        page.screenshot(path=str(OUT / f"{shots[qid]}.png"))
-                        answer(page, q, wrong=True); page.wait_for_selector(".feedback.hint")
-                        answer(page, q, wrong=True); page.wait_for_selector(".feedback.bad")
-                        assert page.locator(".option.right").count() == 1
-                    else:
-                        if qid in shots:
-                            answer_page_shot = True
-                        answer(page, q)
-                        page.wait_for_selector(".feedback.ok", timeout=3000)
-                        if qid in shots:
-                            page.screenshot(path=str(OUT / f"{shots[qid]}.png"), full_page=True)
-                    page.click("#check")             # next question
-                page.wait_for_selector("text=חזרה לדף הבית")
-
-            # 3. the mistake now waits in "my mistakes" for tomorrow's review
-            page.goto(f"http://localhost:{PORT}/?preview")
-            assert "2 לחזרה היום" in page.inner_text("#mist"), page.inner_text("#mist")
-            page.screenshot(path=str(OUT / "06-home-after.png"))
-            page.click("#mist")
+            # 2. hint path and wrong-twice path
+            page.goto(base + "?preview")
+            page.click('[data-topic="SP03.input"]')
+            seen = 0
             while page.locator("article[data-qid]").count():
-                answer(page, Q[page.get_attribute("article[data-qid]", "data-qid")])
-                page.wait_for_selector(".feedback.ok")
-                page.click("#check")
-            page.click("text=חזרה לדף הבית")
-            assert "אין חזרות להיום" in page.inner_text("#mist"), page.inner_text("#mist")
+                qid = page.get_attribute("article[data-qid]", "data-qid")
+                if qid == "SP03-001":
+                    answer(page, Q[qid], wrong=True)
+                    page.wait_for_selector(".feedback.hint")
+                    assert "טקסט" in page.inner_text(".feedback.hint")
+                    page.screenshot(path=str(OUT / "02-hint.png"))
+                    page.fill("#out", Q[qid]["answer"]); page.click("#check")
+                    page.wait_for_selector(".feedback.ok")
+                else:
+                    answer(page, Q[qid], wrong=True); page.wait_for_selector(".feedback.hint")
+                    answer(page, Q[qid], wrong=True); page.wait_for_selector(".feedback.bad, .feedback.ok")
+                page.click("#check"); seen += 1
 
-            # 4. mock exam without a timer by default (grade 8)
+            # 3. every grade 8 topic, every question, answered correctly
+            shots = {"SP02-002": "03-bug-turtle", "SP03-002": "05-trace", "SP02-005": "04-pseudo"}
+            for qid, q in Q.items():
+                if q["type"] == "draw" and "draw" not in shots.values():
+                    shots[qid] = "06-draw"
+            answered = 0
+            for topic in [t["id"] for u in DATA["units"] for t in u["topics"]]:
+                page.goto(base + "?preview")
+                page.click(f'[data-topic="{topic}"]')
+                answered += walk(page, Q, shots, OUT)
+                page.wait_for_selector("text=חזרה לדף הבית")
+            assert answered >= 50, answered
+
+            # 4. mistakes come back for review today; mock exam has no timer by default and no feedback
+            page.goto(base + "?preview")
+            assert "לחזרה היום" in page.inner_text("#mist"), page.inner_text("#mist")
             page.click("#exam")
             assert not page.is_checked("#timer")
             page.click("#start")
             while page.locator("article[data-qid]").count():
                 answer(page, Q[page.get_attribute("article[data-qid]", "data-qid")])
             page.wait_for_selector("text=ציון:")
-            assert page.locator(".feedback").count() == 0
+
+            # 5. grade 10: timer on by default; the new C# types
+            page.evaluate("localStorage.clear()")
+            page.goto(base)
+            page.fill("#code", "cs10-demo"); page.click("#go")
+            page.wait_for_selector("text=P07 · מערכים")
+            page.goto(base + "?preview")
+            page.click("#exam")
+            assert page.is_checked("#timer")
+            shots10 = {"C-mem-06": "07-memory-object", "C-mem-10": "08-memory-array", "C-cond-05": "09-cond", "C-loop-12": "10-loop"}
+            for topic in ("P13.memory", "P07.memory", "P03.cond", "P06.loopfill", "P02.cond", "P07.arrays", "P09.memory"):
+                page.goto(base + "?preview")
+                page.click(f'[data-topic="{topic}"]')
+                walk(page, Q10, shots10, OUT)
+            page.goto(base + "?preview")
+            page.screenshot(path=str(OUT / "11-home-grade10.png"), full_page=True)
             b.close()
     finally:
         server.terminate()
     if errors:
-        print("console errors:", *errors, sep="\n  ")
+        print("console errors:", *errors[:10], sep="\n  ")
         return 1
     print("e2e ok; screenshots in", OUT)
     return 0

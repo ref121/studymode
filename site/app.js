@@ -5,12 +5,12 @@ const KEY = 'csp.v1';
 const DAY = 86400000;
 const INTERVALS = [0, 1, 2, 4, 8];          // days until the next review, by box
 const SESSION_SIZE = 10;
-const CHOICE = new Set(['mcq', 'tf', 'bug', 'fill', 'state', 'pseudo']);
 const WRITE_TYPES = new Set([]);             // free code writing: never reveal a full solution
 const TYPE_LABEL = {
-  mcq: 'שאלה אמריקאית', tf: 'נכון / לא נכון', output: 'חיזוי פלט', trace: 'טבלת מעקב', bug: 'ציד באגים',
-  parsons: 'סידור שורות קוד', fill: 'השלמת קוד', pseudo: 'מפסאודו־קוד לקוד', state: 'מעקב אחרי מצב',
-  opm: 'אובייקט, פעולה ופרמטר'
+  mcq: 'רב־ברירה', tf: 'נכון / לא נכון', output: 'חיזוי פלט', trace: 'טבלת מעקב', bug: 'ציד באגים',
+  parsons: 'סידור שורות קוד', fill: 'השלמת קוד', value: 'מה הערך?',
+  pseudo: 'פסאודו־קוד לקוד', state: 'מעקב אחרי מצב הצב', draw: 'מה הקוד יצייר?', opm: 'אובייקט, פעולה ופרמטר',
+  cond: 'השלמת תנאי', loop: 'השלמת לולאה', memory: 'מעקב אחרי זיכרון', reverse: 'הנדסה לאחור'
 };
 const PRAISE = ['מעולה!', 'בדיוק!', 'יפה מאוד!', 'כל הכבוד!', 'אלופים!'];
 
@@ -35,7 +35,8 @@ function rich(s) {
 }
 function codeBlock(src) {
   const lines = String(src).split('\n').map((l, i) =>
-    `<span class="ln">${i + 1}</span>${esc(l).replace(/_{4}/g, '<span class="blank">____</span>')}`);
+    `<span class="ln">${i + 1}</span>${esc(l).replace(/_{4}/g, '<span class="blank">____</span>')
+      .replace(/\[\[(\d+)\]\]/g, (m, b) => `<span class="blank" data-b="${b}">?${+b + 1}</span>`)}`);
   return `<pre class="code" dir="ltr">${lines.join('\n')}</pre>`;
 }
 const normOut = s => String(s).replace(/\r/g, '').split('\n').map(l => l.replace(/\s+$/, '')).join('\n').replace(/\n+$/, '');
@@ -50,6 +51,7 @@ function mastery(qs) { return qs.length ? qs.reduce((a, q) => a + qScore(q.id), 
 function coreOf(pred) { return CLASS.questions.filter(q => !q.enrichment && pred(q)); }
 function unitQs(u) { return coreOf(q => q.unit === u.id); }
 function topicQs(t) { return coreOf(q => q.topic === t.id); }
+function allTopicQs(t) { return CLASS.questions.filter(q => q.topic === t.id); }
 function unitOpen(i) {
   if (preview || i === 0) return true;
   const th = CLASS.settings.unlock_threshold;
@@ -114,11 +116,11 @@ function home() {
   const units = CLASS.units.map((u, i) => {
     const qs = unitQs(u), m = mastery(qs), open = unitOpen(i);
     const prev = CLASS.units[i - 1];
-    const topics = u.topics.filter(t => topicQs(t).length).map(t => {
-      const tm = mastery(topicQs(t));
+    const topics = u.topics.filter(t => allTopicQs(t).length).map(t => {
+      const core = topicQs(t), tm = mastery(core);
       return `<button data-topic="${t.id}" ${open ? '' : 'disabled'}><div class="row"><span>${esc(t.title)}</span>
-        <span class="stars" aria-label="${pct(tm)} אחוז">${stars(tm)}</span></div>
-        <div class="bar"><span style="width:${pct(tm)}%"></span></div></button>`;
+        ${core.length ? `<span class="stars" aria-label="${pct(tm)} אחוז">${stars(tm)}</span>` : '<span class="pill">העשרה</span>'}</div>
+        ${core.length ? `<div class="bar"><span style="width:${pct(tm)}%"></span></div>` : ''}</button>`;
     }).join('');
     return `<section class="card ${open ? '' : 'locked'}">
       <div class="row"><h2>${esc(u.title)}</h2><span class="pill">${m === null ? 'בקרוב' : open ? pct(m) + '%' : '🔒'}</span></div>
@@ -133,19 +135,30 @@ function home() {
       <button id="mist"><strong>הטעויות שלי</strong><br><span class="muted">${due ? due + ' לחזרה היום' : all ? 'אין חזרות להיום' : 'עוד אין טעויות'}</span></button>
       <button id="exam"><strong>מבחן מדומה</strong><br><span class="muted">כמו במבחן, בלי רמזים</span></button>
     </div>
+    <section class="card"><h2>תרגול לפי סוג שאלה</h2><div class="chips typechips">${typeChips()}</div></section>
     ${units}
     <div class="footer"><p class="muted">ההתקדמות נשמרת רק במכשיר הזה.</p>
       <button class="ghost" id="switch">החלפת כיתה</button></div>`;
   app.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => {
     const t = CLASS.units.flatMap(u => u.topics).find(x => x.id === b.dataset.topic);
-    practice(pick(topicQs(t)), t.title);
+    practice(pick(allTopicQs(t)), t.title);
   });
   document.getElementById('mist').onclick = () => {
     const qs = dueMistakes();
     if (qs.length) practice(qs.slice(0, SESSION_SIZE), 'הטעויות שלי', true);
   };
   document.getElementById('exam').onclick = examStart;
+  app.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
+    const open = openUnitIds();
+    practice(pick(coreOf(q => q.type === b.dataset.type && open.has(q.unit))), TYPE_LABEL[b.dataset.type]);
+  });
   document.getElementById('switch').onclick = () => { if (confirm('לעבור לכיתה אחרת? ההתקדמות של הכיתה הזו תישאר במכשיר.')) { S.cls = null; save(); join(); } };
+}
+
+function typeChips() {
+  const open = openUnitIds(), counts = {};
+  coreOf(q => open.has(q.unit)).forEach(q => { counts[q.type] = (counts[q.type] || 0) + 1; });
+  return Object.keys(TYPE_LABEL).filter(t => counts[t]).map(t => `<button data-type="${t}">${TYPE_LABEL[t]}</button>`).join('');
 }
 
 function pick(qs) {            // unseen first, then due, then weakest
@@ -225,7 +238,7 @@ function showQuestion(q, ctx) {
 const WIDGETS = {};
 function choiceWidget(q, el, setReady) {
   const opts = q.type === 'tf' ? q.options : shuffle(q.options);
-  const codeish = q.type === 'fill';
+  const codeish = q.type === 'reverse' || q.code_options;
   el.innerHTML = `<div class="${codeish ? 'chips' : 'stack'}" role="radiogroup">${opts.map((o, i) =>
     `<button class="option" role="radio" aria-checked="false" data-i="${i}">${codeish ? `<code dir="ltr">${esc(o)}</code>` : rich(o)}</button>`).join('')}</div>`;
   let sel = null;
@@ -241,7 +254,109 @@ function choiceWidget(q, el, setReady) {
     lock: reveal => btns.forEach(b => { b.disabled = true; if (reveal && opts[b.dataset.i] === q.answer) b.classList.add('right'); })
   };
 }
-['mcq', 'tf', 'bug', 'fill', 'state', 'pseudo'].forEach(t => WIDGETS[t] = choiceWidget);
+['mcq', 'tf', 'state', 'reverse'].forEach(t => WIDGETS[t] = choiceWidget);
+WIDGETS.bug = (q, el, setReady) => q.lines ? lineWidget(q, el, setReady) : choiceWidget(q, el, setReady);
+WIDGETS.pseudo = (q, el, setReady) => q.lines ? WIDGETS.parsons(q, el, setReady) : choiceWidget(q, el, setReady);
+
+/* tap the line with the bug */
+function lineWidget(q, el, setReady) {
+  el.innerHTML = `<p class="muted">הקישו על השורה עם הבאג.</p><div class="stack lines">${q.lines.map((l, i) =>
+    `<button class="option line" dir="ltr" data-i="${i}"><span class="ln">${i + 1}</span>${esc(l) || '&nbsp;'}</button>`).join('')}</div>`;
+  let sel = null;
+  const btns = [...el.querySelectorAll('.option')];
+  btns.forEach(b => b.onclick = () => { btns.forEach(x => x.classList.remove('selected')); b.classList.add('selected'); sel = +b.dataset.i; setReady(true); });
+  return {
+    check: () => sel === q.answer, value: () => sel, specificHint: () => null,
+    retry: () => { const b = btns[sel]; if (b) { b.classList.add('wrong'); b.disabled = true; b.classList.remove('selected'); } sel = null; },
+    lock: reveal => btns.forEach((b, i) => { b.disabled = true; if (reveal && i === q.answer) b.classList.add('right'); })
+  };
+}
+
+/* fill / cond / loop: one chip row per blank; the blank in the code shows the choice */
+function blanksWidget(q, el, setReady) {
+  const chosen = q.blanks.map(() => null);
+  el.innerHTML = q.blanks.map((b, i) => `<div class="slotrow"><div class="muted">${q.blanks.length > 1 ? `חסר ${i + 1}:` : 'מה חסר?'}</div>
+    <div class="chips" data-blank="${i}">${shuffle(b.options).map(o => `<button class="option" data-v="${esc(o)}"><code dir="ltr">${esc(o)}</code></button>`).join('')}</div></div>`).join('');
+  const marks = () => document.querySelectorAll('pre.code .blank[data-b]');
+  el.querySelectorAll('[data-blank]').forEach(row => row.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const i = +row.dataset.blank;
+    row.querySelectorAll('button').forEach(x => x.classList.remove('selected'));
+    b.classList.add('selected'); chosen[i] = b.dataset.v;
+    marks().forEach(m => { if (+m.dataset.b === i) m.textContent = chosen[i]; });
+    setReady(chosen.every(c => c !== null));
+  }));
+  return {
+    check: () => q.blanks.every((b, i) => chosen[i] === b.answer), value: () => chosen,
+    specificHint: () => { const hs = q.option_hints || {}; const w = chosen.find((c, i) => c !== q.blanks[i].answer && hs[c]); return w ? hs[w] : null; },
+    retry: () => el.querySelectorAll('[data-blank]').forEach(row => row.querySelectorAll('button.selected').forEach(b => {
+      if (b.dataset.v !== q.blanks[+row.dataset.blank].answer) { b.classList.add('wrong'); b.disabled = true; b.classList.remove('selected'); chosen[+row.dataset.blank] = null; } })),
+    lock: reveal => el.querySelectorAll('[data-blank]').forEach(row => row.querySelectorAll('button').forEach(b => {
+      b.disabled = true; if (reveal && b.dataset.v === q.blanks[+row.dataset.blank].answer) b.classList.add('right'); }))
+  };
+}
+['fill', 'cond', 'loop'].forEach(t => WIDGETS[t] = blanksWidget);
+
+/* which drawing? options are pictures */
+WIDGETS.draw = (q, el, setReady) => {
+  const opts = shuffle(q.options);
+  el.innerHTML = `<div class="grid2" role="radiogroup">${opts.map((o, i) =>
+    `<button class="option pic" role="radio" data-i="${i}" data-o="${esc(o)}" aria-label="ציור ${i + 1}">${q.option_svgs[o]}</button>`).join('')}</div>`;
+  let sel = null;
+  const btns = [...el.querySelectorAll('.option')];
+  btns.forEach(b => b.onclick = () => { btns.forEach(x => x.classList.remove('selected')); b.classList.add('selected'); sel = opts[b.dataset.i]; setReady(true); });
+  return {
+    check: () => sel === q.answer, value: () => sel, specificHint: () => (q.option_hints || {})[sel],
+    retry: () => { btns.forEach(b => { if (opts[b.dataset.i] === sel) { b.classList.add('wrong'); b.disabled = true; } b.classList.remove('selected'); }); sel = null; },
+    lock: reveal => btns.forEach(b => { b.disabled = true; if (reveal && opts[b.dataset.i] === q.answer) b.classList.add('right'); })
+  };
+};
+
+/* what is the value? one short answer, compared exactly */
+WIDGETS.value = (q, el, setReady) => {
+  el.innerHTML = `<label class="muted" for="val">${q.ask_label ? rich(q.ask_label) : 'התשובה:'}</label>
+    <input id="val" class="ltr" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text">`;
+  const inp = el.querySelector('input');
+  const clean = v => v.trim().replace(/^[−–]/, '-');
+  inp.oninput = () => setReady(inp.value.trim() !== '');
+  inp.onkeydown = e => { if (e.key === 'Enter' && inp.value.trim()) document.getElementById('check').click(); };
+  const accepted = q.accepted || [q.answer];
+  return {
+    check: () => accepted.includes(clean(inp.value)), value: () => inp.value,
+    specificHint: () => (q.answer_hints || {})[clean(inp.value)],
+    retry: () => inp.select(),
+    lock: reveal => { inp.disabled = true; if (reveal) inp.insertAdjacentHTML('afterend', `<p class="muted">התשובה: <code dir="ltr">${esc(q.answer)}</code></p>`); }
+  };
+};
+
+/* memory picture: variables on the left, objects and arrays they refer to */
+WIDGETS.memory = (q, el, setReady) => {
+  const m = q.memory, ask = new Set(q.ask), ids = (m.objects || []).map(o => o.id);
+  const key = {};
+  const refOpts = k => `<select data-k="${k}" class="ltr"><option value="">?</option>${ids.map(i => `<option>${i}</option>`).join('')}<option>null</option></select>`;
+  const cell = (k, val) => {
+    const isRef = val && typeof val === 'object';
+    key[k] = isRef ? (val.ref || 'null') : String(val);
+    if (!ask.has(k)) return isRef ? `<span class="ref">${val.ref ? '→ ' + esc(val.ref) : 'null'}</span>` : esc(val);
+    return isRef ? refOpts(k) : `<input class="ltr" dir="ltr" data-k="${k}" autocomplete="off" inputmode="text">`;
+  };
+  const vars = (m.vars || []).map(v => `<tr><th>${esc(v.name)}</th><td>${cell('var:' + v.name, 'ref' in v ? { ref: v.ref } : v.value)}</td></tr>`).join('');
+  const objs = (m.objects || []).map(o => `<div class="obj"><div class="objhead"><span class="badge">${esc(o.id)}</span> <code dir="ltr">${esc(o.type)}</code></div>${
+    o.kind === 'array'
+      ? `<div class="cells">${o.cells.map((c, i) => `<div class="cellbox"><div>${cell(`${o.id}[${i}]`, c)}</div><small>${i}</small></div>`).join('')}</div>`
+      : `<table class="fields">${o.fields.map(([n, v]) => `<tr><th>${esc(n)}</th><td>${cell(`${o.id}.${n}`, v)}</td></tr>`).join('')}</table>`}</div>`).join('');
+  el.innerHTML = `<p class="muted">מלאו את מצב הזיכרון בסוף התוכנית. ← A פירושו: המשתנה מפנה לעצם A.</p>
+    <div class="memory" dir="ltr"><div class="stackcol"><div class="muted">משתנים</div><table class="vars">${vars}</table></div>
+    <div class="heapcol"><div class="muted">עצמים ומערכים</div>${objs}</div></div>`;
+  const inputs = [...el.querySelectorAll('[data-k]')];
+  const clean = v => v.trim().replace(/^[−–]/, '-');
+  inputs.forEach(x => x.oninput = x.onchange = () => setReady(inputs.every(i => i.value.trim() !== '')));
+  return {
+    check: () => inputs.every(x => clean(x.value) === key[x.dataset.k]), value: () => inputs.map(x => x.value),
+    specificHint: () => null,
+    retry: () => inputs.forEach(x => { if (clean(x.value) !== key[x.dataset.k]) x.style.borderColor = 'var(--bad)'; }),
+    lock: reveal => inputs.forEach(x => { x.disabled = true; if (reveal) x.value = key[x.dataset.k]; })
+  };
+};
 
 WIDGETS.output = (q, el, setReady) => {
   el.innerHTML = `<label class="muted" for="out">כתבו את הפלט בדיוק כמו שיופיע במסך:</label>
@@ -261,6 +376,7 @@ WIDGETS.trace = (q, el, setReady) => {
   const rows = lines.map((src, i) => `<tr><td>${i + 1}</td><td class="src">${esc(src)}</td>${q.vars.map(v => {
     const key = `${i + 1}:${v}`;
     if (ask.has(key)) return `<td><input class="ltr" dir="ltr" data-k="${key}" inputmode="text" autocomplete="off" aria-label="שורה ${i + 1}, ${v}"></td>`;
+    if (!q.table) return '<td></td>';
     const prevVal = i > 0 ? q.table[i - 1][v] : '';
     const val = q.table[i][v];
     return `<td>${val === prevVal && i > 0 ? '<span class="muted">·</span>' : esc(val)}</td>`;
@@ -282,18 +398,19 @@ WIDGETS.parsons = (q, el, setReady) => {
   el.innerHTML = `<p class="muted">הקישו על השורות לפי הסדר הנכון. הקשה על שורה שכבר נבחרה מחזירה אותה.</p>
     <div class="parsons stack"><div class="slot stack" id="slot"></div><div class="stack" id="pool"></div></div>`;
   const slot = el.querySelector('#slot'), pool = el.querySelector('#pool');
+  const reusable = new Set(q.answer).size !== q.answer.length;  // a line that appears twice stays in the pool
   let order = [];
   const draw = () => {
     slot.innerHTML = order.map(i => `<button class="line" data-i="${i}">${esc(q.lines[i])}</button>`).join('');
-    pool.innerHTML = q.lines.map((l, i) => order.includes(i) ? '' : `<button class="line" data-i="${i}">${esc(l)}</button>`).join('');
-    slot.querySelectorAll('button').forEach(b => b.onclick = () => { order = order.filter(x => x !== +b.dataset.i); draw(); });
+    pool.innerHTML = q.lines.map((l, i) => order.includes(i) && !reusable ? '' : `<button class="line" data-i="${i}">${esc(l)}</button>`).join('');
+    slot.querySelectorAll('button').forEach((b, k) => b.onclick = () => { order.splice(k, 1); draw(); });
     pool.querySelectorAll('button').forEach(b => b.onclick = () => { order.push(+b.dataset.i); draw(); });
     setReady(order.length === q.answer.length);
   };
   draw();
   return {
-    check: () => order.length === q.answer.length && order.every((x, i) => x === q.answer[i]), value: () => order,
-    specificHint: () => { const k = order.findIndex((x, i) => x !== q.answer[i]); return k >= 0 ? `השורות עד שורה ${k} נכונות. בדקו את שורה ${k + 1}.` : null; },
+    check: () => order.length === q.answer.length && order.every((x, i) => q.lines[x] === q.lines[q.answer[i]]), value: () => order,
+    specificHint: () => { const k = order.findIndex((x, i) => q.lines[x] !== q.lines[q.answer[i]]); return k >= 0 ? `השורות עד שורה ${k} נכונות. בדקו את שורה ${k + 1}.` : null; },
     retry: () => {},
     lock: () => el.querySelectorAll('button').forEach(b => b.disabled = true)  // the order itself is not revealed
   };

@@ -172,7 +172,7 @@ def drawing_signature(segments):
         a = (round(s["x1"], 3), round(s["y1"], 3))
         b = (round(s["x2"], 3), round(s["y2"], 3))
         out.add((min(a, b), max(a, b), s["color"]))
-    return sorted(out)
+    return [[list(a), list(b), c] for a, b, c in sorted(out)]
 
 
 def run(source: str) -> tuple[Turtle, list[str]]:

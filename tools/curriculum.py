@@ -12,9 +12,9 @@ RULES = {
     "grade8-core": {
         "order": ["SP01", "SP02", "SP03", "SP04", "SP05"],
         "introduced": {
-            "print": "SP01", "def": "SP01", "call_own_function": "SP01",
+            "print": "SP01", "def": "SP01", "call_own_function": "SP01", "arithmetic": "SP01",
             "turtle": "SP02",
-            "assign": "SP03", "arithmetic": "SP03", "input": "SP03", "convert": "SP03",
+            "assign": "SP03", "input": "SP03", "convert": "SP03",
             "math": "SP03", "bool_value": "SP03",
             "if": "SP04", "compare": "SP04", "logic": "SP04",
             "for": "SP05", "range": "SP05",
@@ -26,6 +26,10 @@ RULES = {
 }
 
 TURTLE_OBJECTS = {"t", "turtle"}
+TURTLE_METHODS = {"forward", "fd", "backward", "bk", "back", "left", "lt", "right", "rt", "penup", "pu", "up",
+                  "pendown", "pd", "down", "color", "pencolor", "pensize", "width", "shape", "stamp", "hideturtle",
+                  "ht", "showturtle", "st", "goto", "setpos", "setposition", "setheading", "seth", "home", "speed",
+                  "Turtle", "Screen"}
 EVENT_NAMES = {"onclick", "onkey", "onkeypress", "onscreenclick", "listen", "ontimer", "mainloop"}
 
 
@@ -93,7 +97,7 @@ def features(tree: ast.AST) -> set[str]:
                 base = f.value.id if isinstance(f.value, ast.Name) else None
                 if f.attr in EVENT_NAMES:
                     found.add("events")
-                elif base in TURTLE_OBJECTS:
+                elif base in TURTLE_OBJECTS or (base and f.attr in TURTLE_METHODS):
                     found.add("turtle")
                 elif base == "math":
                     found.add("math")
@@ -109,7 +113,16 @@ def features(tree: ast.AST) -> set[str]:
 def sources(q: dict) -> list[str]:
     out = []
     code = q.get("code")
-    if code and "____" not in code:
+    if code and "[[" in code and q.get("blanks"):
+        import re
+        fill = lambda vals: re.sub(r"\[\[(\d+)\]\]", lambda m: vals[int(m.group(1))], code)
+        right = [b["answer"] for b in q["blanks"]]
+        out.append(fill(right))
+        for i, b in enumerate(q["blanks"]):
+            for o in b["options"]:
+                vals = list(right); vals[i] = o
+                out.append(fill(vals))
+    elif code and "____" not in code:
         out.append(code)
     if q.get("lines"):
         out.append("\n".join(q["lines"]))

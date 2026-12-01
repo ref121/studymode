@@ -20,10 +20,19 @@ from curriculum import lint_question  # noqa: E402
 CLASS = json.loads((ROOT / "content" / "grade8-python.json").read_text(encoding="utf-8"))
 
 
-def passes(q):
+def passes(q, lang="python"):
+    R = verify.Runner(lang)
+    rounds = [True, False] if R.collecting else [False]
     try:
-        for entry in q["verify"]:
-            verify.check_entry(q, entry)
+        for collect in rounds:
+            if not collect:
+                R.finish_collecting()
+            for entry in q["verify"]:
+                try:
+                    verify.check_entry(R, q, entry)
+                except verify.Fail:
+                    if not collect:
+                        raise
         return True
     except verify.Fail:
         return False
@@ -37,13 +46,24 @@ class WrongAnswersFail(unittest.TestCase):
 
     def test_each_wrong_option_fails(self):
         for q in CLASS["questions"]:
-            if isinstance(q["answer"], str) and q.get("options"):
+            if isinstance(q.get("answer"), str) and q.get("options"):
                 for opt in q["options"]:
                     if opt == q["answer"]:
                         continue
                     bad = copy.deepcopy(q)
                     bad["answer"] = opt
                     with self.subTest(q=q["id"], option=opt):
+                        self.assertFalse(passes(bad))
+
+    def test_each_wrong_blank_fails(self):
+        for q in CLASS["questions"]:
+            for i, b in enumerate(q.get("blanks", [])):
+                for opt in b["options"]:
+                    if opt == b["answer"]:
+                        continue
+                    bad = copy.deepcopy(q)
+                    bad["blanks"][i]["answer"] = opt
+                    with self.subTest(q=q["id"], blank=i, option=opt):
                         self.assertFalse(passes(bad))
 
     def test_wrong_free_answers_fail(self):
@@ -94,3 +114,37 @@ class Curriculum(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(verify.csharp_runner.available(), "dotnet not installed")
+class CSharpChecks(unittest.TestCase):
+    """The C# checks run real dotnet and must reject wrong pictures and wrong blanks."""
+    C10 = json.loads((ROOT / "content" / "grade10-csharp.json").read_text(encoding="utf-8"))
+
+    def by_id(self, qid):
+        return copy.deepcopy(next(q for q in self.C10["questions"] if q["id"] == qid))
+
+    def test_memory_picture(self):
+        q = self.by_id("C-mem-01")
+        self.assertTrue(passes(q, "csharp"))
+        q["memory"]["objects"][0]["cells"][0] = 1          # the change through b is visible through a
+        self.assertFalse(passes(q, "csharp"))
+        q = self.by_id("C-mem-02")
+        q["memory"]["vars"][1]["ref"] = "A"                 # b is a new array, not a
+        self.assertFalse(passes(q, "csharp"))
+
+    def test_wrong_blanks(self):
+        for qid in ("C-cond-01", "C-loop-01", "C-loop-11"):
+            q = self.by_id(qid)
+            self.assertTrue(passes(q, "csharp"))
+            for i, b in enumerate(q["blanks"]):
+                for opt in b["options"]:
+                    if opt != b["answer"]:
+                        bad = copy.deepcopy(q); bad["blanks"][i]["answer"] = opt
+                        with self.subTest(q=qid, blank=i, option=opt):
+                            self.assertFalse(passes(bad, "csharp"))
+
+    def test_wrong_output(self):
+        q = self.by_id("C-basic-04")
+        q["answer"] = "6"                                     # 1 + 2 + "3" is "33"
+        self.assertFalse(passes(q, "csharp"))
