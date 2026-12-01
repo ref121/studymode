@@ -1,0 +1,39 @@
+name: verify-and-deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-dotnet@v5      # C# answers are compiled and run (grade 10, stage 2)
+        with: { dotnet-version: "10.0.x" }
+      - name: Unit tests (wrong answers must fail)
+        run: python -m unittest discover -s tests -p "test_*.py"
+      - name: Verify questions and build content
+        # On pull requests any failing question fails the check.
+        # On main, failing questions are left out of the site and listed in the log.
+        run: python tools/verify.py ${{ github.event_name == 'pull_request' && '--strict' || '' }}
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with: { path: site }
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

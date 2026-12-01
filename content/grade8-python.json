@@ -1,0 +1,212 @@
+{
+  "schema": 1,
+  "id": "grade8-python",
+  "name": "כיתה ח' · Python Core",
+  "code": "PY8-DEMO",
+  "code_note": "קוד זמני לאב־טיפוס. רפאל יקבע את הקוד הסופי.",
+  "language": "python",
+  "settings": {
+    "unlock_threshold": 0.85,
+    "first_unit_open": "SP01",
+    "streak": true,
+    "stars": [0.5, 0.7, 0.85],
+    "mock_exam": { "questions": 20, "timer_minutes": 45, "timer_default_on": false },
+    "core_rules": "grade8-core"
+  },
+  "units": [
+    { "id": "SP01", "title": "SP01 · פלט ופונקציה", "topics": [] },
+    { "id": "SP02", "title": "SP02 · מציירים עם Turtle", "topics": [
+      { "id": "SP02.state", "title": "מיקום וכיוון" },
+      { "id": "SP02.geometry", "title": "צורות וזוויות" },
+      { "id": "SP02.pen", "title": "עט מורם ועט מורד" },
+      { "id": "SP02.object", "title": "אובייקט, פעולה ופרמטר" },
+      { "id": "SP02.pseudo", "title": "מפסאודו־קוד לקוד" }
+    ] },
+    { "id": "SP03", "title": "SP03 · משתנים, קלט וחישובים", "topics": [
+      { "id": "SP03.input", "title": "קלט וטיפוסים" },
+      { "id": "SP03.trace", "title": "מעקב אחרי משתנים" },
+      { "id": "SP03.divmod", "title": "מנה ושארית" },
+      { "id": "SP03.math", "title": "הספרייה math" }
+    ] },
+    { "id": "SP04", "title": "SP04 · תנאים", "topics": [] },
+    { "id": "SP05", "title": "SP05 · לולאות", "topics": [] }
+  ],
+  "questions": [
+    {
+      "id": "SP02-001",
+      "unit": "SP02", "topic": "SP02.state", "type": "state", "core": true,
+      "prompt": "הצב מתחיל באמצע המסך ופונה ימינה. לאן הוא פונה בסוף?",
+      "code": "t.left(90)\nt.forward(40)\nt.right(90)\nt.right(90)",
+      "options": ["למעלה", "ימינה", "למטה", "שמאלה"],
+      "answer": "למטה",
+      "drawing": "after",
+      "hint": "עקבו אחרי כל פנייה בנפרד. `forward` מזיז את הצב, אבל לא משנה את הכיוון שלו.",
+      "option_hints": {
+        "למעלה": "נכון שאחרי `t.left(90)` הצב פונה למעלה, אבל יש עוד שתי פניות אחר כך.",
+        "ימינה": "שתי פניות ימינה של 90 מעלות הן יחד 180 מעלות, לא 90."
+      },
+      "explanation": "ימינה ← `left(90)` ← למעלה. `forward(40)` לא משנה כיוון. שתי פניות `right(90)` הן חצי סיבוב, ולכן מלמעלה הצב עובר להסתכל למטה.",
+      "verify": [
+        { "kind": "turtle_option", "field": "heading",
+          "option_values": { "למעלה": 90, "ימינה": 0, "למטה": 270, "שמאלה": 180 } }
+      ]
+    },
+    {
+      "id": "SP02-002",
+      "unit": "SP02", "topic": "SP02.geometry", "type": "bug", "core": true,
+      "prompt": "ציד באגים: הקוד אמור לצייר משולש שווה־צלעות, אבל הציור לא נסגר. מה התיקון?",
+      "code": "t.forward(100)\nt.left(90)\nt.forward(100)\nt.left(90)\nt.forward(100)\nt.left(90)",
+      "options": ["להחליף כל 90 ב־120", "להחליף כל 90 ב־60", "להחליף כל 100 ב־120", "להוסיף בסוף עוד `t.forward(100)`"],
+      "answer": "להחליף כל 90 ב־120",
+      "drawing": "before",
+      "hint": "משולש שווה־צלעות נסגר רק אם הצב מסתובב בסך הכול סיבוב שלם (360°) בשלוש פניות.",
+      "option_hints": {
+        "להחליף כל 90 ב־60": "60° היא הזווית שבתוך המשולש. הצב מסתובב בזווית החיצונית, כלומר 180 פחות 60.",
+        "להחליף כל 100 ב־120": "אורך הצלעות משנה את הגודל, לא את הצורה. הבעיה בזוויות.",
+        "להוסיף בסוף עוד `t.forward(100)`": "צלע רביעית עם פניות של 90 תסגור ריבוע, לא משולש."
+      },
+      "explanation": "בשלוש פניות הצב צריך להשלים 360°, ולכן כל פנייה היא 360 ÷ 3 = 120. עם 90 מקבלים שלוש צלעות של ריבוע.",
+      "verify": [
+        { "kind": "turtle_options",
+          "expect": { "closed": true, "segments": 3 },
+          "variants": {
+            "להחליף כל 90 ב־120": "t.forward(100)\nt.left(120)\nt.forward(100)\nt.left(120)\nt.forward(100)\nt.left(120)",
+            "להחליף כל 90 ב־60": "t.forward(100)\nt.left(60)\nt.forward(100)\nt.left(60)\nt.forward(100)\nt.left(60)",
+            "להחליף כל 100 ב־120": "t.forward(120)\nt.left(90)\nt.forward(120)\nt.left(90)\nt.forward(120)\nt.left(90)",
+            "להוסיף בסוף עוד `t.forward(100)`": "t.forward(100)\nt.left(90)\nt.forward(100)\nt.left(90)\nt.forward(100)\nt.left(90)\nt.forward(100)"
+          } }
+      ]
+    },
+    {
+      "id": "SP02-003",
+      "unit": "SP02", "topic": "SP02.pen", "type": "fill", "core": true,
+      "prompt": "רוצים לקבל את הציור שבתמונה: שני קווים עם רווח ביניהם. איזו פעולה חסרה במקום ה־____?",
+      "code": "t.forward(50)\nt.____()\nt.forward(40)\nt.pendown()\nt.forward(70)",
+      "options": ["penup", "pendown", "hideturtle", "stamp"],
+      "answer": "penup",
+      "drawing": "target",
+      "hint": "בזמן שהצב עובר את הרווח, העט צריך להיות למעלה.",
+      "option_hints": {
+        "pendown": "העט כבר מורד מההתחלה, ולכן הצב יצייר גם את הרווח.",
+        "hideturtle": "`hideturtle` מסתיר את הצב, אבל העט ממשיך לצייר.",
+        "stamp": "`stamp` משאיר חותמת של הצב, אבל לא מרים את העט."
+      },
+      "explanation": "`penup` מרים את העט, הצב עובר 40 צעדים בלי לצייר, ו־`pendown` מוריד אותו שוב לפני הקו השני.",
+      "verify": [
+        { "kind": "turtle_options", "template": "t.forward(50)\nt.{opt}()\nt.forward(40)\nt.pendown()\nt.forward(70)",
+          "expect": { "segments": 2, "x": 160 } }
+      ]
+    },
+    {
+      "id": "SP02-004",
+      "unit": "SP02", "topic": "SP02.object", "type": "opm", "core": true,
+      "prompt": "בשורת הקוד הזו, מה האובייקט, מה הפעולה ומה הפרמטר?",
+      "code": "t.left(120)",
+      "slots": [
+        { "key": "object", "label": "האובייקט" },
+        { "key": "method", "label": "הפעולה" },
+        { "key": "parameter", "label": "הפרמטר" }
+      ],
+      "options": ["t", "left", "120", "t.left"],
+      "answer": { "object": "t", "method": "left", "parameter": "120" },
+      "hint": "האובייקט הוא מי שמבצע את הפעולה, והוא כתוב לפני הנקודה. הפרמטר נמצא בתוך הסוגריים.",
+      "explanation": "`t` הוא הצב, כלומר האובייקט. אחרי הנקודה באה הפעולה `left`, והמספר `120` בתוך הסוגריים הוא הפרמטר: בכמה מעלות לפנות.",
+      "verify": [ { "kind": "ast_call" } ]
+    },
+    {
+      "id": "SP02-005",
+      "unit": "SP02", "topic": "SP02.pseudo", "type": "parsons", "core": true,
+      "prompt": "סדרו את שורות הקוד לפי הפסאודו־קוד. שורה אחת מיותרת ולא צריך להשתמש בה.",
+      "pseudo": ["צבע אדום", "קדימה 100", "פנייה שמאלה 90", "קדימה 50"],
+      "lines": ["t.forward(100)", "t.right(90)", "t.color(\"red\")", "t.forward(50)", "t.left(90)"],
+      "answer": [2, 0, 4, 3],
+      "drawing": "after",
+      "hint": "תרגמו כל שורה של הפסאודו־קוד לפקודה אחת, לפי הסדר. שימו לב לכיוון הפנייה.",
+      "explanation": "כל שורה בפסאודו־קוד הופכת לפקודה אחת, לפי אותו סדר. השורה `t.right(90)` הייתה הפיתיון: ימינה במקום שמאלה.",
+      "verify": [
+        { "kind": "parsons_turtle", "expect": { "x": 100, "y": 50, "heading": 90, "color": "red", "segments": 2 } }
+      ]
+    },
+    {
+      "id": "SP03-001",
+      "unit": "SP03", "topic": "SP03.input", "type": "output", "core": true,
+      "prompt": "המשתמש מקליד 5, לוחץ Enter, ואחר כך מקליד שוב 5. מה יודפס?",
+      "code": "x = input()\ny = input()\nprint(x + y)",
+      "stdin": ["5", "5"],
+      "answer": "55",
+      "hint": "מה הטיפוס של הערך ש־`input()` מחזיר? מה עושה `+` לשני ערכים מהטיפוס הזה?",
+      "answer_hints": {
+        "10": "זו הטעות הנפוצה ביותר ב־SP03: `input()` מחזיר טקסט (str), גם כשמקלידים ספרות. `+` בין שני טקסטים מחבר אותם זה לצד זה."
+      },
+      "explanation": "`x` ו־`y` הם הטקסט `\"5\"`, לא המספר 5. חיבור של שני טקסטים מצמיד אותם: `\"5\" + \"5\"` הוא `\"55\"`. כדי לקבל 10 צריך `int(input())`.",
+      "verify": [ { "kind": "stdout" } ]
+    },
+    {
+      "id": "SP03-002",
+      "unit": "SP03", "topic": "SP03.trace", "type": "trace", "core": true,
+      "prompt": "טבלת מעקב: מלאו את הערך של המשתנה שמשתנה בכל שורה.",
+      "code": "a = 17\nb = a // 5\nc = a % 5\nb = c - b * 2",
+      "vars": ["a", "b", "c"],
+      "ask": [[2, "b"], [3, "c"], [4, "b"]],
+      "answer": { "2:b": "3", "3:c": "2", "4:b": "-4" },
+      "hint": "`//` נותן כמה פעמים 5 נכנס ב־17, ו־`%` נותן כמה נשאר. בשורה 4, כפל לפני חיסור.",
+      "explanation": "17 ÷ 5 הוא 3 ושארית 2, לכן `b = 3` ו־`c = 2`. בשורה 4 קודם `b * 2 = 6`, ואז `2 - 6 = -4`. השורה משתמשת בערך הישן של `b` ורק אחר כך שומרת בו ערך חדש.",
+      "verify": [ { "kind": "trace" } ]
+    },
+    {
+      "id": "SP03-003",
+      "unit": "SP03", "topic": "SP03.divmod", "type": "fill", "core": true,
+      "prompt": "יש 29 תלמידים, ומחלקים אותם לקבוצות של 6. כמה תלמידים יישארו בלי קבוצה מלאה? בחרו את האופרטור שחסר.",
+      "code": "students = 29\nsize = 6\nleft = students ____ size\nprint(left)",
+      "options": ["%", "//", "/", "-"],
+      "answer": "%",
+      "hint": "השאלה היא לא כמה קבוצות יש, אלא כמה תלמידים נשארים בסוף.",
+      "option_hints": {
+        "//": "`//` נותן כמה קבוצות מלאות יש (4), לא כמה תלמידים נשארו.",
+        "/": "`/` נותן חילוק רגיל עם נקודה עשרונית (4.833...), לא מספר תלמידים.",
+        "-": "חיסור נותן 23. זה לא קשור לקבוצות."
+      },
+      "explanation": "`29 % 6` הוא השארית: 4 קבוצות מלאות הן 24 תלמידים, ונשארים 5.",
+      "verify": [
+        { "kind": "stdout_options", "template": "students = 29\nsize = 6\nleft = students {opt} size\nprint(left)", "expect": "5" }
+      ]
+    },
+    {
+      "id": "SP03-004",
+      "unit": "SP03", "topic": "SP03.input", "type": "bug", "core": true,
+      "prompt": "ציד באגים: התוכנית אמורה להדפיס את הגיל בשנה הבאה. המשתמש מקליד 13 ומקבל שגיאה. מה התיקון?",
+      "code": "age = input()\nprint(age + 1)",
+      "stdin": ["13"],
+      "options": ["`age = int(input())`", "`print(age + \"1\")`", "`print(int(age + 1))`", "`age = str(input())`"],
+      "answer": "`age = int(input())`",
+      "hint": "השגיאה היא `TypeError`: Python לא יודע לחבר טקסט ומספר. איפה צריך להפוך את הטקסט למספר?",
+      "option_hints": {
+        "`print(age + \"1\")`": "עכשיו אין שגיאה, אבל יודפס 131: שני טקסטים מחוברים זה לצד זה.",
+        "`print(int(age + 1))`": "`age + 1` מחושב לפני `int`, ולכן השגיאה קורית עוד לפני ההמרה.",
+        "`age = str(input())`": "`input()` כבר מחזיר str. ההמרה הזו לא משנה כלום."
+      },
+      "explanation": "`int(input())` הופך את הקלט למספר שלם כבר כשהוא נקלט, ואז `age + 1` הוא 14.",
+      "verify": [
+        { "kind": "stdout", "expect_error": "TypeError" },
+        { "kind": "stdout_options", "expect": "14",
+          "variants": {
+            "`age = int(input())`": "age = int(input())\nprint(age + 1)",
+            "`print(age + \"1\")`": "age = input()\nprint(age + \"1\")",
+            "`print(int(age + 1))`": "age = input()\nprint(int(age + 1))",
+            "`age = str(input())`": "age = str(input())\nprint(age + 1)"
+          } }
+      ]
+    },
+    {
+      "id": "SP03-005",
+      "unit": "SP03", "topic": "SP03.math", "type": "tf", "core": true,
+      "prompt": "נכון או לא נכון: הקוד מדפיס בדיוק 4.",
+      "code": "import math\nside = math.sqrt(16)\nprint(side)",
+      "options": ["נכון", "לא נכון"],
+      "answer": "לא נכון",
+      "hint": "מה הטיפוס של הערך ש־`math.sqrt` מחזיר? בדקו גם מה יופיע אחרי הספרה.",
+      "explanation": "`math.sqrt` מחזיר תמיד float, ולכן מודפס `4.0`. בפלט מדויק `4` ו־`4.0` הם שני פלטים שונים.",
+      "verify": [ { "kind": "stdout_claim", "claim": "4" } ]
+    }
+  ]
+}
