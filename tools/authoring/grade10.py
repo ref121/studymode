@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 from g10_new import new_questions
+from g10_p01_p03 import new_p01_p03
 
 ROOT = Path(__file__).resolve().parents[2]
 CS_REPO = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "csharp-classroom-automation"
@@ -35,6 +36,7 @@ TOPIC_TITLES = {
     "basics": "יסודות", "loops": "לולאות", "think": "חשיבה ואתגר", "division": "חילוק ושארית", "nested": "תנאים מקוננים",
     "filter": "מסננת קלט", "accum": "מונה וצובר", "input": "קלט", "digits": "ספרות של מספר", "trace": "טבלת מעקב",
     "arrays": "מערכים", "strings": "מחרוזות", "fill": "השלמת קוד", "cond": "השלמת תנאי", "loopfill": "השלמת לולאה", "memory": "זיכרון והפניות",
+    "types": "טיפוסים והמרות", "concat": "מחרוזת ועוד מספר", "bool": "ביטויים בוליאניים", "if": "משפט if", "elseif": "if מול else if",
 }
 TYPE_HINT = {
     "output": "הריצו את הקוד בראש, שורה אחרי שורה, ורשמו לעצמכם את ערכי המשתנים.",
@@ -225,6 +227,7 @@ def main():
     legacy = legacy_questions() + legacy_bugs()
     questions += legacy
     questions += new_questions()
+    questions += new_p01_p03()
     fill_run_results(questions)
     topics: dict[str, list[str]] = {}
     for q in questions:
