@@ -5341,7 +5341,6 @@
    "type": "value",
    "core": true,
    "prompt": "מה הערך של הביטוי `7 > 3`?",
-   "code": "x = 0",
    "answer": "True",
    "ask_label": "True או False:",
    "accepted": [
@@ -5352,7 +5351,8 @@
    "verify": [
     {
      "kind": "value",
-     "expr": "7 > 3"
+     "expr": "7 > 3",
+     "code": ""
     }
    ]
   },
@@ -5363,7 +5363,6 @@
    "type": "value",
    "core": true,
    "prompt": "מה הערך של הביטוי `5 == 5.0`?",
-   "code": "x = 0",
    "answer": "True",
    "ask_label": "True או False:",
    "accepted": [
@@ -5374,7 +5373,8 @@
    "verify": [
     {
      "kind": "value",
-     "expr": "5 == 5.0"
+     "expr": "5 == 5.0",
+     "code": ""
     }
    ]
   },
@@ -5385,7 +5385,6 @@
    "type": "value",
    "core": true,
    "prompt": "מה הערך של הביטוי `\"5\" == 5`?",
-   "code": "x = 0",
    "answer": "False",
    "ask_label": "True או False:",
    "accepted": [
@@ -5396,7 +5395,8 @@
    "verify": [
     {
      "kind": "value",
-     "expr": "\"5\" == 5"
+     "expr": "\"5\" == 5",
+     "code": ""
     }
    ]
   },
@@ -5407,7 +5407,6 @@
    "type": "value",
    "core": true,
    "prompt": "מה הערך של הביטוי `3 != 3`?",
-   "code": "x = 0",
    "answer": "False",
    "ask_label": "True או False:",
    "accepted": [
@@ -5418,7 +5417,8 @@
    "verify": [
     {
      "kind": "value",
-     "expr": "3 != 3"
+     "expr": "3 != 3",
+     "code": ""
     }
    ]
   },
@@ -5429,7 +5429,6 @@
    "type": "value",
    "core": true,
    "prompt": "מה הערך של הביטוי `10 >= 10`?",
-   "code": "x = 0",
    "answer": "True",
    "ask_label": "True או False:",
    "accepted": [
@@ -5440,7 +5439,8 @@
    "verify": [
     {
      "kind": "value",
-     "expr": "10 >= 10"
+     "expr": "10 >= 10",
+     "code": ""
     }
    ]
   },
@@ -5451,7 +5451,6 @@
    "type": "value",
    "core": true,
    "prompt": "מה הערך של הביטוי `4 < 2 or 2 < 4`?",
-   "code": "x = 0",
    "answer": "True",
    "ask_label": "True או False:",
    "accepted": [
@@ -5462,7 +5461,8 @@
    "verify": [
     {
      "kind": "value",
-     "expr": "4 < 2 or 2 < 4"
+     "expr": "4 < 2 or 2 < 4",
+     "code": ""
     }
    ]
   },
@@ -5473,7 +5473,6 @@
    "type": "value",
    "core": true,
    "prompt": "מה הערך של הביטוי `4 < 2 and 2 < 4`?",
-   "code": "x = 0",
    "answer": "False",
    "ask_label": "True או False:",
    "accepted": [
@@ -5484,7 +5483,8 @@
    "verify": [
     {
      "kind": "value",
-     "expr": "4 < 2 and 2 < 4"
+     "expr": "4 < 2 and 2 < 4",
+     "code": ""
     }
    ]
   },
@@ -5495,7 +5495,6 @@
    "type": "value",
    "core": true,
    "prompt": "מה הערך של הביטוי `not 3 > 1`?",
-   "code": "x = 0",
    "answer": "False",
    "ask_label": "True או False:",
    "accepted": [
@@ -5506,7 +5505,8 @@
    "verify": [
     {
      "kind": "value",
-     "expr": "not 3 > 1"
+     "expr": "not 3 > 1",
+     "code": ""
     }
    ]
   },
@@ -5517,7 +5517,6 @@
    "type": "value",
    "core": true,
    "prompt": "מה הערך של הביטוי `8 % 2 == 0`?",
-   "code": "x = 0",
    "answer": "True",
    "ask_label": "True או False:",
    "accepted": [
@@ -5528,7 +5527,8 @@
    "verify": [
     {
      "kind": "value",
-     "expr": "8 % 2 == 0"
+     "expr": "8 % 2 == 0",
+     "code": ""
     }
    ]
   },
@@ -5539,18 +5539,18 @@
    "type": "value",
    "core": true,
    "prompt": "מה הערך של הביטוי `7 // 2 == 3.5`?",
-   "code": "x = 0",
    "answer": "False",
    "ask_label": "True או False:",
    "accepted": [
     "False"
    ],
    "hint": "תוצאה של השוואה היא תמיד `True` או `False`.",
-   "explanation": "`7 // 2 == 3.5` הוא `False`.",
+   "explanation": "`7 // 2 == 3.5` הוא `False`. `7 // 2` הוא חילוק שלם ונותן 3, ולא 3.5.",
    "verify": [
     {
      "kind": "value",
-     "expr": "7 // 2 == 3.5"
+     "expr": "7 // 2 == 3.5",
+     "code": ""
     }
    ]
   },

@@ -152,8 +152,8 @@ def sp04(b: Bank):
     # ---- booleans
     for expr in ("7 > 3", "5 == 5.0", '"5" == 5', "3 != 3", "10 >= 10", "4 < 2 or 2 < 4", "4 < 2 and 2 < 4", "not 3 > 1", "8 % 2 == 0", "7 // 2 == 3.5"):
         b.add(U, "SP04.logic" if any(w in expr for w in ("and", "or", "not")) else "SP04.compare", "value", f"מה הערך של הביטוי `{expr}`?",
-              "תוצאה של השוואה היא תמיד `True` או `False`.", f"`{expr}` הוא `{py('print(' + expr + ')')}`.",
-              [{"kind": "value", "expr": expr}], code="x = 0", answer=py(f"print({expr})"), ask_label="True או False:",
+              "תוצאה של השוואה היא תמיד `True` או `False`.", f"`{expr}` הוא `{py('print(' + expr + ')')}`." + (" `7 // 2` הוא חילוק שלם ונותן 3, ולא 3.5." if "//" in expr else ""),
+              [{"kind": "value", "expr": expr, "code": ""}], answer=py(f"print({expr})"), ask_label="True או False:",
               accepted=[py(f"print({expr})")])
     # ---- if / elif / else outputs with inputs
     progs = [
