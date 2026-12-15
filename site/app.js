@@ -266,10 +266,7 @@ function home() {
     ${units}
     <div class="footer"><p class="muted">ההתקדמות נשמרת רק במכשיר הזה.</p>
       <button class="ghost" id="switch">${S.teacher ? 'בחירת כיתה (מצב מורה)' : 'החלפת כיתה'}</button></div>`;
-  app.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => {
-    const t = CLASS.units.flatMap(u => u.topics).find(x => x.id === b.dataset.topic);
-    practice(pick(allTopicQs(t)), t.title, false, t.id);
-  });
+  app.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => startTopic(b.dataset.topic));
   document.getElementById('mist').onclick = () => {
     const qs = dueMistakes();
     if (qs.length) practice(qs.slice(0, SESSION_SIZE), 'הטעויות שלי', true);
@@ -289,6 +286,41 @@ function typeChips() {
   const open = openUnitIds(), counts = {};
   coreOf(q => open.has(q.unit)).forEach(q => { counts[q.type] = (counts[q.type] || 0) + 1; });
   return Object.keys(TYPE_LABEL).filter(t => counts[t]).map(t => `<button data-type="${t}">${TYPE_LABEL[t]}</button>`).join('');
+}
+
+/* ---------- topics: when a whole topic is mastered, suggest the next one ---------- */
+function topicById(id) { return CLASS.units.flatMap(u => u.topics).find(x => x.id === id); }
+function topicDone(t) { const core = topicQs(t); return core.length > 0 && mastery(core) === 1; }
+function nextTopic(id) {       // the next open topic (in course order) that is not mastered yet; wraps around
+  const open = openUnitIds();
+  const list = CLASS.units.filter(u => open.has(u.id)).flatMap(u => u.topics).filter(t => topicQs(t).length);
+  const at = list.findIndex(t => t.id === id);
+  const order = [...list.slice(at + 1), ...list.slice(0, Math.max(at, 0))];
+  return order.find(t => !topicDone(t)) || null;
+}
+function nextTopicButton(id) {
+  const n = nextTopic(id);
+  return n ? `<button class="primary" id="nextTopic">לנושא הבא: ${esc(n.title)} (${esc(n.id.split('.')[0])})</button>` : '';
+}
+function wireNextTopic(id) {
+  const b = document.getElementById('nextTopic');
+  if (b) b.onclick = () => startTopic(nextTopic(id).id);
+}
+function startTopic(id, again) {
+  const t = topicById(id);
+  if (again || !topicDone(t)) return practice(pick(allTopicQs(t)), t.title, false, t.id);
+  track('topic_mastered', t.id);
+  const n = nextTopic(id);
+  app.innerHTML = `<div class="card stack"><h1>⭐ ${esc(t.title)}: הנושא בשליטה</h1>
+    <p>ענית נכון על כל השאלות בנושא הזה. ${n ? 'כדאי להתקדם לנושא הבא.' : 'כל הנושאים הפתוחים בשליטה! אפשר לנסות מבחן מדומה.'}</p>
+    ${nextTopicButton(id)}
+    ${n ? '' : '<button class="primary" id="examGo">למבחן מדומה</button>'}
+    <button id="again">בכל זאת לתרגל את הנושא הזה</button>
+    <button class="ghost" id="home">חזרה לדף הבית</button></div>`;
+  wireNextTopic(id);
+  const ex = document.getElementById('examGo'); if (ex) ex.onclick = examStart;
+  document.getElementById('again').onclick = () => startTopic(id, true);
+  document.getElementById('home').onclick = home;
 }
 
 function pick(qs) {            // not yet mastered first (unseen, then weakest); mastered ones last
@@ -312,11 +344,15 @@ function practice(queue, title, review, what) {
   };
   const summary = () => {
     track(review ? 'review_done' : 'round_done', `${what || ''}:${right}/${queue.length}`);
+    const topicMastered = !review && what && topicById(what) && topicDone(topicById(what));
     app.innerHTML = `<div class="card stack"><h1>${right === queue.length ? 'סיבוב מושלם! 🎉' : 'סיימתם סיבוב! 👏'}</h1>
       <p>ענית נכון על <span class="num">${right}</span> מתוך <span class="num">${queue.length}</span> שאלות.</p>
       ${review ? '<p class="muted">שאלה יוצאת מ"הטעויות שלי" אחרי שתי תשובות נכונות ברצף, בימים שונים.</p>'
-        : mastery(queue.filter(q => !q.enrichment)) === 1 ? '<p>⭐ כל השאלות כאן בשליטה. אפשר לעבור לנושא הבא!</p>' : ''}
-      <button class="primary" id="home">חזרה לדף הבית</button></div>`;
+        : topicMastered ? `<p>⭐ כל הנושא בשליטה. ${nextTopic(what) ? 'כדאי להתקדם לנושא הבא!' : 'כל הנושאים הפתוחים בשליטה!'}</p>`
+        : mastery(queue.filter(q => !q.enrichment)) === 1 ? '<p>⭐ כל השאלות בסיבוב הזה בשליטה.</p>' : ''}
+      ${topicMastered ? nextTopicButton(what) : ''}
+      <button class="${topicMastered && nextTopic(what) ? '' : 'primary'}" id="home">חזרה לדף הבית</button></div>`;
+    if (topicMastered) wireNextTopic(what);
     document.getElementById('home').onclick = home;
   };
   next();

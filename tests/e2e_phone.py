@@ -331,6 +331,27 @@ def main():
                 assert page.inner_text("#app") == stars_before, "progress was lost"
             finally:
                 index_path.write_text(original, encoding="utf-8")
+
+            # 7. a topic that is fully mastered suggests the next topic instead of repeating the same questions
+            page.evaluate("localStorage.clear()")
+            page.goto(base)
+            page.fill("#code", "champ"); page.click("#go")
+            page.wait_for_selector("[data-topic]")
+            done = {q["id"]: {"box": 1, "seen": 1, "wrong": 0, "due": 0, "streak": 1}
+                    for q in DATA["questions"] if q["topic"] == "SP01.print" and not q.get("enrichment")}
+            page.evaluate("""p => { const s = JSON.parse(localStorage.getItem('csp.v1')); Object.assign(s.progress, p);
+                                    localStorage.setItem('csp.v1', JSON.stringify(s)); }""", done)
+            page.goto(base)
+            page.click('[data-topic="SP01.print"]')
+            page.wait_for_selector("text=הנושא בשליטה")
+            page.screenshot(path=str(OUT / "12-topic-mastered.png"), full_page=True)
+            page.click("#nextTopic")
+            qid = page.get_attribute("article[data-qid]", "data-qid")
+            assert Q[qid]["topic"] != "SP01.print", qid
+            page.goto(base)
+            page.click('[data-topic="SP01.print"]')
+            page.click("#again")
+            assert Q[page.get_attribute("article[data-qid]", "data-qid")]["topic"] == "SP01.print"
             b.close()
     finally:
         server.terminate()
