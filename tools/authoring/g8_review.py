@@ -245,14 +245,14 @@ def review_func(b) -> None:
           "קודם `def`, אחריה השורות המוזחות לפי סדר הציור, ובסוף הקריאה.",
           "קודם מגדירים את הפונקציה: פנייה למעלה, עמוד באורך 80, פנייה ימינה וקו באורך 40. הקריאה `flag()` באה אחרי ההגדרה.",
           [{"kind": "parsons", "turtle": {"x": 40, "y": 80, "heading": 0, "segments": 2}}], lines=shown,
-          answer=[shown.index(l) for l in lines], drawing="after")
+          answer=[shown.index(l) for l in lines], drawing="target")
     lines = ["def dash():", "    t.forward(20)", "    t.penup()", "    t.forward(10)", "    t.pendown()", "dash()"]
     shown = [lines[i] for i in (3, 0, 5, 2, 1, 4)]
-    b.add(U, FN, "parsons", "סדרו את השורות: פונקציה שמציירת קו קצר ומשאירה אחריו רווח, וקריאה אליה.",
+    b.add(U, FN, "parsons", "סדרו את השורות: פונקציה שמציירת קו קצר ומשאירה אחריו רווח, וקריאה אליה. בתמונה: הציור שצריך לקבל.",
           "בתוך הפונקציה: קו, הרמת עט, רווח, הורדת עט. הקריאה באה אחרי ההגדרה.",
           "`dash()` מציירת 20 צעדים, מרימה את העט, עוברת 10 צעדים בלי לצייר ומורידה את העט שוב.",
           [{"kind": "parsons", "turtle": {"x": 30, "segments": 1, "pen": "down"}}], lines=shown,
-          answer=[shown.index(l) for l in lines], drawing="after")
+          answer=[shown.index(l) for l in lines], drawing="target")
 
 
 def review_basics(b) -> None:
@@ -397,7 +397,7 @@ def more_func(b) -> None:
           "קודם `def`, אחריה השורות המוזחות לפי סדר הציור, ובסוף הקריאה.",
           "פונים למעלה, עולים 30, פונים ימינה וממשיכים 40. הקריאה `zig()` באה אחרי ההגדרה.",
           [{"kind": "parsons", "turtle": {"x": 40, "y": 30, "heading": 0, "segments": 2}}], lines=shown,
-          answer=[shown.index(l) for l in lines], drawing="after")
+          answer=[shown.index(l) for l in lines], drawing="target")
     opts = ["square()", "def square():", "square", "t.square()"]
     b.add(U, FN, "mcq", "הפונקציה `square` כבר מוגדרת. איזו שורה תצייר את הריבוע?", "קריאה לפונקציה = השם שלה ואחריו סוגריים.",
           "`square()` קוראת לפונקציה. בלי סוגריים היא לא רצה, `def` בא רק בהגדרה, ו־`square` היא לא פעולה של הצב.",

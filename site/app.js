@@ -598,9 +598,12 @@ WIDGETS.parsons = (q, el, setReady) => {
   const slot = el.querySelector('#slot'), pool = el.querySelector('#pool');
   const reusable = new Set(q.answer).size !== q.answer.length;  // a line that appears twice stays in the pool
   let order = [];
+  // indentation decides what is inside a def/if, so it must be visible also before the lines are ordered
+  const show = l => { const n = Math.floor((l.length - l.trimStart().length) / 4);
+    return `${'<span class="ind"></span>'.repeat(n)}${esc(l.trimStart())}`; };
   const draw = () => {
-    slot.innerHTML = order.map(i => `<button class="line" data-i="${i}">${esc(q.lines[i])}</button>`).join('');
-    pool.innerHTML = q.lines.map((l, i) => order.includes(i) && !reusable ? '' : `<button class="line" data-i="${i}">${esc(l)}</button>`).join('');
+    slot.innerHTML = order.map(i => `<button class="line" data-i="${i}">${show(q.lines[i])}</button>`).join('');
+    pool.innerHTML = q.lines.map((l, i) => order.includes(i) && !reusable ? '' : `<button class="line" data-i="${i}">${show(l)}</button>`).join('');
     slot.querySelectorAll('button').forEach((b, k) => b.onclick = () => { order.splice(k, 1); draw(); });
     pool.querySelectorAll('button').forEach(b => b.onclick = () => { order.push(+b.dataset.i); draw(); });
     setReady(order.length === q.answer.length);

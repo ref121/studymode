@@ -110,3 +110,4 @@ select { font: inherit; border: 1px solid var(--line); border-radius: 8px; backg
 .typechips { margin-top: 8px; }
 .card.review { border: 2px solid var(--accent); background: var(--accent-soft); }
 .card.review button:not(.primary) { background: var(--card); }
+.parsons .line .ind { display: inline-block; width: 1.6em; height: 1.1em; vertical-align: middle; border-left: 2px dotted var(--muted); margin-left: .3em; }
