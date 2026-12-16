@@ -307,6 +307,226 @@ UNIT = {"id": U, "title": "🎯 חזרה למבחן SP01–SP04", "review": {"un
                    {"id": BA, "title": "הדפסה, הערות ו־Turtle"}, {"id": CO, "title": "תנאים"}]}
 
 
+
+
+# ---------------------------------------------------------------- more (16.12, second batch)
+def more_func(b) -> None:
+    H_F = "הגדרה (`def`) רק מלמדת את Python מה הפונקציה עושה. הקוד שבתוכה רץ רק כשקוראים לה, בכל קריאה מחדש."
+    DRAW = "מה הקוד יצייר? בחרו את הציור הנכון. הנקודה האפורה היא המקום שבו הצב מתחיל."
+    tri = "def tri():\n" + "".join("    t.forward(60)\n    t.left(120)\n" for _ in range(3)).rstrip("\n")
+    for main, others, why in [
+        (tri + "\n\ntri()\nt.left(180)\ntri()",
+         [tri + "\n\ntri()\nt.left(90)\ntri()", tri + "\n\ntri()", tri + "\n\ntri()\nt.forward(60)\ntri()"],
+         "המשולש הראשון נבנה מעל הקו ימינה, והצב חוזר להתחלה ופונה ימינה. אחרי `left(180)` הוא פונה שמאלה, והמשולש השני נבנה מתחת לקו שמאלה."),
+        ("def corner():\n    t.forward(50)\n    t.right(90)\n\ncorner()\ncorner()\ncorner()\ncorner()",
+         ["def corner():\n    t.forward(50)\n    t.left(90)\n\ncorner()\ncorner()\ncorner()\ncorner()",
+          "def corner():\n    t.forward(50)\n    t.right(90)\n\ncorner()\ncorner()\ncorner()",
+          "def corner():\n    t.forward(30)\n    t.right(90)\n\ncorner()\ncorner()\ncorner()\ncorner()"],
+         "כל קריאה מציירת צלע ופונה ימינה. ארבע קריאות = ריבוע שנבנה מתחת לקו (כי הפניות ימינה)."),
+        (tri + "\n\ntri()\nt.penup()\nt.forward(80)\nt.pendown()\ntri()",
+         [tri + "\n\ntri()\nt.forward(80)\ntri()", tri + "\n\ntri()", tri + "\n\ntri()\nt.penup()\nt.forward(30)\nt.pendown()\ntri()"],
+         "בין שתי הקריאות העט מורם, והצב עובר 80 צעדים בלי לצייר. לכן יש שני משולשים נפרדים, עם רווח ביניהם."),
+    ]:
+        labels = ["ציור א", "ציור ב", "ציור ג", "ציור ד"]
+        codes = [main] + others
+        order = [1, 0, 3, 2] if "corner" in main else [2, 3, 0, 1] if "penup" in main else [0, 1, 2, 3]
+        opts = {labels[order[i]]: c for i, c in enumerate(codes)}
+        opts = dict(sorted(opts.items()))
+        b.add(U, FN, "draw", DRAW, H_F, why, [{"kind": "draw"}], code=main, options=list(opts),
+              answer=labels[order[0]], option_code=opts)
+    for code, why in [
+        ("def spin():\n    t.right(90)\n\nspin()\nspin()\nspin()", "שלוש קריאות = שלוש פניות ימינה של 90°: ימינה ← למטה ← שמאלה ← למעלה."),
+        ("def turn3():\n    t.left(90)\n    t.left(90)\n    t.left(90)\n\nturn3()\nt.right(90)", "`turn3()` היא שלוש פניות שמאלה (270°), כלומר הצב פונה למטה. ואז `right(90)`: שמאלה."),
+    ]:
+        b.add(U, FN, "state", "הצב מתחיל באמצע המסך ופונה ימינה. לאן הוא פונה בסוף?", H_F, why,
+              [{"kind": "turtle_option", "field": "heading", "option_values": HEAD}], code=code, options=list(HEAD),
+              answer=DIRS[int(tstate(code)["heading"]) % 360], drawing="after")
+    code = "def go():\n    t.forward(30)\n    t.right(90)\n\ngo()\ngo()\ngo()"
+    st = tstate(code)
+    pos = {"(0, -30)": [0, -30], "(90, 0)": [90, 0], "(30, -30)": [30, -30], "(-30, 0)": [-30, 0]}
+    b.add(U, FN, "state", "הצב מתחיל ב־`(0, 0)` ופונה ימינה. איפה הוא נמצא בסוף?", H_F,
+          "קריאה 1: ל־`(30, 0)` ופונה למטה. קריאה 2: ל־`(30, -30)` ופונה שמאלה. קריאה 3: ל־`(0, -30)`.",
+          [{"kind": "turtle_option", "field": "pos", "option_values": pos}], code=code, options=list(pos),
+          answer=pos_text(st["x"], st["y"]), drawing="after", code_options=True,
+          option_hints={"(90, 0)": "בסוף כל קריאה הצב פונה ימינה, ולכן הוא לא ממשיך בקו ישר."})
+    code = "def stars():\n    print(\"*\")\n\ndef box():\n    stars()\n    print(\"|\")\n    stars()\n\nbox()\nprint(\"end\")"
+    b.add(U, FN, "output", "מה יודפס?", H_F, "`box()` קוראת ל־`stars()`, מדפיסה `|`, וקוראת שוב ל־`stars()`. אחר כך `end`.",
+          [{"kind": "stdout"}], code=code, answer=py(code))
+    code = "def ask():\n    name = input()\n    print(\"Hi\", name)\n\nask()\nask()"
+    b.add(U, FN, "output", "המשתמש מקליד `Dana` ואחר כך `Omer`. מה יודפס?", H_F,
+          "בכל קריאה ל־`ask()` הקוד שבתוכה רץ מחדש: קולט שם ומדפיס אותו. בקריאה הראשונה Dana, ובשנייה Omer.",
+          [{"kind": "stdout"}], code=code, stdin=["Dana", "Omer"], answer=py(code, ["Dana", "Omer"]))
+    code = "def pair():\n    a = input()\n    b = input()\n    print(a + b)\n\npair()\npair()"
+    b.add(U, FN, "mcq", "כמה פעמים התוכנית תבקש מהמשתמש להקליד משהו?", H_F,
+          "בכל קריאה ל־`pair()` יש שתי קליטות, והפונקציה נקראת פעמיים: 2 · 2 = 4.",
+          [{"kind": "input_count", "option_counts": {"פעמיים": 2, "שלוש פעמים": 3, "ארבע פעמים": 4, "פעם אחת": 1}}],
+          code=code, options=["פעם אחת", "פעמיים", "שלוש פעמים", "ארבע פעמים"], answer="ארבע פעמים",
+          option_hints={"פעמיים": "יש שתי שורות `input()`, אבל הן רצות בכל אחת משתי הקריאות."})
+    tri_lines = tri.split("\n")
+    lines = list(tri_lines); lines[3] = lines[3].strip()
+    b.add(U, FN, "bug", "ציד באגים: הקוד לא רץ (שגיאת הזחה). באיזו שורה הבאג?", "כל השורות של הפונקציה צריכות להיות מוזחות באותה מידה.",
+          "שורה 4 לא מוזחת, ולכן Python חושב שהפונקציה נגמרה. השורה שאחריה מוזחת שוב, וזו שגיאה.",
+          [{"kind": "bugline", "fix": tri_lines[3], "turtle": {"segments": 3, "closed": True}}], lines=lines + ["tri()"], answer=3)
+    lines = square(60).split("\n") + ["square()"]
+    lines[6] = "    t.right(90)"
+    b.add(U, FN, "bug", "ציד באגים: הפונקציה אמורה לצייר ריבוע, אבל הוא לא נסגר. באיזו שורה הבאג?", "בכל הפינות הצב צריך לפנות לאותו כיוון.",
+          "בשורה 7 הצב פונה ימינה, ובשאר הפינות שמאלה. ריבוע נסגר רק כשכל הפניות לאותו כיוון.",
+          [{"kind": "bugline", "fix": "    t.left(90)", "turtle": {"segments": 4, "closed": True}}], lines=lines, answer=6)
+    lines = ["def draw_line():", "    t.forward(80)", "draw_lines()"]
+    b.add(U, FN, "bug", "ציד באגים: הקוד נכשל בשגיאה `NameError`. באיזו שורה הבאג?", "השם בקריאה צריך להיות בדיוק כמו השם בהגדרה.",
+          "הפונקציה הוגדרה בשם `draw_line`, אבל בקריאה כתוב `draw_lines` (עם s). Python לא מכיר את השם הזה.",
+          [{"kind": "bugline", "fix": "draw_line()", "turtle": {"segments": 1, "x": 80}}], lines=lines, answer=2)
+    target = "def corner():\n    t.forward(70)\n    t.left(90)\n\ncorner()\ncorner()\ncorner()\ncorner()"
+    b.add(U, FN, "fill", "רוצים לקבל את הציור שבתמונה. מה חסר בתוך הפונקציה?", "לאן הצב פונה בכל פינה בציור? שימו לב איפה הריבוע ביחס לנקודת ההתחלה.",
+          "הריבוע בתמונה נבנה מעל הקו, ולכן בכל פינה הצב פונה שמאלה. עם `right` הריבוע היה נבנה מתחת לקו.",
+          [{"kind": "blanks", "turtle": {"drawing": sig(target)}}], drawing="target",
+          code="def corner():\n    t.forward(70)\n    t.[[0]](90)\n\ncorner()\ncorner()\ncorner()\ncorner()",
+          blanks=[{"options": ["left", "right", "forward", "backward"], "answer": "left"}])
+    b.add(U, FN, "fill", "רוצים קו מקווקו: שני קווים קצרים עם רווח אחרי כל אחד. מה חסר?", "בזמן שהצב עובר את הרווח, העט צריך להיות למעלה.",
+          "`penup()` מרים את העט, הצב עובר 20 צעדים בלי לצייר, ו־`pendown()` מוריד אותו לפני הקריאה הבאה.",
+          [{"kind": "blanks", "turtle": {"segments": 2, "x": 80}}],
+          code="def dash():\n    t.forward(20)\n    t.[[0]]()\n    t.forward(20)\n    t.pendown()\n\ndash()\ndash()",
+          blanks=[{"options": ["penup", "pendown", "stamp", "hideturtle"], "answer": "penup"}])
+    code = square(40) + "\n\nsquare()\nt.left(90)\nsquare()"
+    b.add(U, FN, "tf", "נכון או לא נכון: בסוף הצב חוזר לנקודת ההתחלה.", H_F + " בסוף כל ריבוע הצב חוזר למקום שבו התחיל אותו.",
+          "נכון. כל ריבוע מסתיים בנקודה שבה התחיל, ו־`left(90)` רק מסובב בלי לזוז.",
+          [{"kind": "turtle_claim", "claim": {"x": 0, "y": 0}}], code=code, options=["נכון", "לא נכון"], answer="נכון", drawing="after")
+    lines = ["def zig():", "    t.left(90)", "    t.forward(30)", "    t.right(90)", "    t.forward(40)", "zig()"]
+    shown = [lines[i] for i in (3, 5, 1, 4, 0, 2)]
+    b.add(U, FN, "parsons", "סדרו את השורות: פונקציה שמציירת מדרגה (למעלה ואז ימינה), וקריאה אליה. בתמונה: הציור שצריך לקבל.",
+          "קודם `def`, אחריה השורות המוזחות לפי סדר הציור, ובסוף הקריאה.",
+          "פונים למעלה, עולים 30, פונים ימינה וממשיכים 40. הקריאה `zig()` באה אחרי ההגדרה.",
+          [{"kind": "parsons", "turtle": {"x": 40, "y": 30, "heading": 0, "segments": 2}}], lines=shown,
+          answer=[shown.index(l) for l in lines], drawing="after")
+    opts = ["square()", "def square():", "square", "t.square()"]
+    b.add(U, FN, "mcq", "הפונקציה `square` כבר מוגדרת. איזו שורה תצייר את הריבוע?", "קריאה לפונקציה = השם שלה ואחריו סוגריים.",
+          "`square()` קוראת לפונקציה. בלי סוגריים היא לא רצה, `def` בא רק בהגדרה, ו־`square` היא לא פעולה של הצב.",
+          [{"kind": "options", "template": square(40) + "\n\n{opt}", "turtle": {"segments": 4, "closed": True}}],
+          options=opts, answer=opts[0], code_options=True, code=square(40))
+
+
+def more_input(b) -> None:
+    H_IN = "`input()` מחזיר תמיד טקסט (str), גם כשמקלידים ספרות. כדי לחשב צריך להמיר עם `int(...)`."
+    for prompt, code, stdin, why in [
+        ("המשתמש מקליד `200`. מה יודפס?", "s = int(input())\nprint(s // 60, \"min\", s % 60)", ["200"], "200 = 3 · 60 + 20."),
+        ("המשתמש מקליד `5`. מה יודפס?", "x = input()\ny = int(x) + int(x)\nprint(x + x, y)", ["5"], "`x + x` מצמיד טקסטים: `55`. `y` מחבר מספרים: 10."),
+        ("המשתמש מקליד `Noa` ואחר כך `13`. מה יודפס?", "name = input()\nage = int(input())\nprint(name, age + 1)", ["Noa", "13"], "השם נשאר טקסט, והגיל הומר למספר: 13 + 1 = 14."),
+        ("המשתמש מקליד `7`. מה יודפס?", "n = input()\nprint(n + \"1\")", ["7"], "גם `n` וגם `\"1\"` הם טקסט, ולכן הם מוצמדים: `71`."),
+        ("המשתמש מקליד `4`. מה יודפס?", "n = int(input())\nprint(\"Double:\", n * 2)", ["4"], "פסיק ב־`print` מוסיף רווח בין הערכים."),
+    ]:
+        b.add(U, IN, "output", prompt, H_IN, why, [{"kind": "stdout"}], code=code, stdin=stdin, answer=py(code, stdin))
+    for code, claim, why in [
+        ("print(int(\"12\") + int(\"3\"))", "15", "שני הטקסטים הומרו למספרים: 12 + 3 = 15."),
+        ("print(\"12\" + \"3\")", "15", "שני טקסטים מוצמדים: `123`."),
+        ("print(str(4) + str(4))", "8", "`str(4)` הוא טקסט, ושני טקסטים מוצמדים: `44`."),
+    ]:
+        b.add(U, IN, "tf", f"נכון או לא נכון: הקוד מדפיס בדיוק `{claim}`.", "מרכאות או `str` = טקסט. `+` בין טקסטים מצמיד, ובין מספרים מחבר.", why,
+              [{"kind": "stdout_claim", "claim": claim}], code=code, options=["נכון", "לא נכון"],
+              answer="נכון" if py(code) == claim else "לא נכון")
+    for lines, bad, fix, stdin, expect, goal, why in [
+        (["a = int(input())", "b = input()", "print(a * b)"], 1, "b = int(input())", ["3", "4"], "12",
+         "התוכנית אמורה להדפיס את המכפלה (המשתמש מקליד `3` ו־`4`), אבל מודפס `444`",
+         "`b` נשאר טקסט, ומספר כפול טקסט חוזר על הטקסט. צריך להמיר גם את `b`."),
+        (["km = int(input())", "m = km * 1000", "print(\"Meters: \" + m)"], 2, "print(\"Meters:\", m)", ["2"], "Meters: 2000",
+         "התוכנית אמורה להדפיס `Meters: 2000` (המשתמש מקליד `2`), אבל היא נכשלת בשגיאה",
+         "אי אפשר לחבר טקסט ומספר עם `+`. מפרידים בפסיק, או ממירים עם `str(m)`."),
+    ]:
+        b.add(U, IN, "bug", f"ציד באגים: {goal}. באיזו שורה הבאג?", "באיזו שורה הערך עדיין טקסט, כשצריך מספר?", why,
+              [{"kind": "bugline", "fix": fix, "expect": expect, "stdin": stdin}], lines=lines, answer=bad, stdin=stdin)
+    b.add(U, IN, "fill", "המשתמש מקליד `347`. השלימו כך שתודפס ספרת האחדות, `7`.", "איזו פעולה נותנת את השארית בחלוקה ל־10?",
+          "`n % 10` הוא השארית בחלוקה ל־10, כלומר ספרת האחדות.", [{"kind": "blanks", "expect": "7", "stdin": ["347"]}],
+          code="n = int(input())\nprint(n [[0]] 10)", stdin=["347"], blanks=[{"options": ["%", "//", "/", "*"], "answer": "%"}])
+    for code, out, options in [("n = int(input())\nprint(n * n)", "49", ["7", "49", "24", "14"]),
+                               ("s = input()\nprint(s + \"!\" + s)", "8!8", ["8", "16", "88", "4"])]:
+        right = [o for o in options if py(code, [o]) == out]
+        assert len(right) == 1
+        b.add(U, IN, "reverse", f"הנדסה לאחור: איזה קלט יגרום לתוכנית להדפיס `{out}`?", "נסו כל קלט: הריצו את הקוד בראש.",
+              f"רק הקלט `{right[0]}` נותן `{out}`.", [{"kind": "inputs", "expect": out}], code=code, options=options, answer=right[0])
+    for code, why in [("x = float(\"2.5\")", "`float(...)` הופך טקסט למספר עשרוני."), ("x = \"7\" + \"7\"", "שני טקסטים מוצמדים, והתוצאה עדיין טקסט: `\"77\"`.")]:
+        b.add(U, IN, "mcq", "מה הטיפוס של `x`?", "מרכאות = str. `int(...)` = מספר שלם. `float(...)` = מספר עשרוני.", why,
+              [{"kind": "value", "expr": "type(x).__name__"}], code=code, options=["str", "int", "float", "bool"],
+              answer=py(code + "\nprint(type(x).__name__)"), code_options=True)
+
+
+def more_basics(b) -> None:
+    for code, why in [
+        ("print(\"A\", \"B\")\nprint(\"A\" + \"B\")", "פסיק ב־`print` מוסיף רווח בין הערכים, ו־`+` מצמיד בלי רווח."),
+        ("print(\"3 + 4\")\nprint(3 + 4)", "בתוך מרכאות זה טקסט שמודפס כמו שהוא. בלי מרכאות Python מחשב: 7."),
+        ("# start\nprint(\"Go\")  # move\n#print(\"Stop\")", "רק `print(\"Go\")` רץ. כל מה שאחרי `#` הוא הערה."),
+    ]:
+        b.add(U, BA, "output", "מה יודפס?", "מרכאות = טקסט. `#` = הערה. פסיק ב־`print` מוסיף רווח.", why,
+              [{"kind": "stdout"}], code=code, answer=py(code))
+    b.add(U, BA, "opm", "בשורת הקוד הזו, מה האובייקט, מה הפעולה ומה הפרמטר?", "האובייקט כתוב לפני הנקודה, והפרמטר בתוך הסוגריים.",
+          "`t` הוא הצב (האובייקט), `right` היא הפעולה, ו־`45` הוא הפרמטר: בכמה מעלות לפנות.",
+          [{"kind": "ast_call"}], code="t.right(45)",
+          slots=[{"key": "object", "label": "האובייקט"}, {"key": "method", "label": "הפעולה"}, {"key": "parameter", "label": "הפרמטר"}],
+          options=["t", "right", "45", "t.right"], answer={"object": "t", "method": "right", "parameter": "45"})
+    code = "t.left(90)\nt.forward(50)\nt.left(90)\nt.left(90)"
+    b.add(U, BA, "state", "הצב מתחיל באמצע המסך ופונה ימינה. לאן הוא פונה בסוף?", "עקבו אחרי כל פנייה בנפרד. `forward` לא משנה כיוון.",
+          "ימינה ← למעלה ← (קדימה) ← שמאלה ← למטה.",
+          [{"kind": "turtle_option", "field": "heading", "option_values": HEAD}], code=code, options=list(HEAD),
+          answer=DIRS[int(tstate(code)["heading"]) % 360], drawing="after")
+    code = "t.penup()\nt.forward(100)\nt.left(90)\nt.forward(50)"
+    b.add(U, BA, "tf", "נכון או לא נכון: הקוד לא מצייר שום קו.", "אחרי `penup()` הצב זז בלי לצייר, עד `pendown()`.",
+          "נכון. העט הורם בהתחלה ולא הורד אף פעם, ולכן הצב זז בלי לצייר.",
+          [{"kind": "turtle_claim", "claim": {"segments": 0}}], code=code, options=["נכון", "לא נכון"], answer="נכון")
+    lines = ["t.forward(60)", "t.left(90)", "t.forward(60)", "t.left(90)", "t.forward(40)", "t.left(90)", "t.forward(60)", "t.left(90)"]
+    b.add(U, BA, "bug", "ציד באגים: הקוד אמור לצייר ריבוע, אבל הוא לא נסגר. באיזו שורה הבאג?", "בריבוע כל הצלעות שוות.",
+          "בשורה 5 הצלע היא 40, ובשאר 60. בריבוע כל ארבע הצלעות באותו אורך.",
+          [{"kind": "bugline", "fix": "t.forward(60)", "turtle": {"segments": 4, "closed": True}}], lines=lines, answer=4)
+    rect = "t.forward(80)\nt.left(90)\nt.forward(40)\nt.left(90)\nt.forward(80)\nt.left(90)\nt.forward(40)"
+    opts = {"ציור א": rect.replace("left", "right"), "ציור ב": "t.forward(60)\nt.left(90)\nt.forward(60)\nt.left(90)\nt.forward(60)\nt.left(90)\nt.forward(60)",
+            "ציור ג": rect, "ציור ד": "t.forward(80)\nt.left(90)\nt.forward(40)\nt.left(90)\nt.forward(80)"}
+    b.add(U, BA, "draw", "מה הקוד יצייר? בחרו את הציור הנכון. הנקודה האפורה היא המקום שבו הצב מתחיל.", "פניות שמאלה = הצורה נבנית מעל הקו.",
+          "מלבן ברוחב 80 ובגובה 40, ובגלל הפניות שמאלה הוא נבנה מעל נקודת ההתחלה.",
+          [{"kind": "draw"}], code=rect, options=list(opts), answer="ציור ג", option_code=opts)
+
+
+def more_cond(b) -> None:
+    H_C = "`if` בודק את התנאי. אם הוא לא מתקיים, נבדק ה־`elif`, ורק אם אף תנאי לא התקיים רץ ה־`else`."
+    progs = [
+        ("n = int(input())\nif n > 10:\n    print(\"big\")\nprint(\"ok\")", [["10"], ["11"]], "`>` לא כולל את 10 עצמו. `ok` לא מוזח, ולכן מודפס תמיד."),
+        ("n = int(input())\nif n >= 18:\n    print(\"adult\")\nelse:\n    print(\"kid\")", [["18"]], "`>=` כולל את 18 עצמו."),
+        ("a = int(input())\nif a > 0 and a < 10:\n    print(\"digit\")\nelse:\n    print(\"no\")", [["10"]], "`a < 10` לא מתקיים עבור 10, ולכן כל ה־`and` נכשל."),
+        ("d = input()\nif d == \"sat\" or d == \"fri\":\n    print(\"weekend\")\nelse:\n    print(\"school\")", [["sun"]], "אף אחד משני התנאים לא מתקיים, ולכן רץ ה־`else`."),
+        ("deg = int(input())\nif deg > 30:\n    print(\"hot\")\nelif deg > 20:\n    print(\"nice\")\nelse:\n    print(\"cold\")", [["30"], ["31"]], "בודקים לפי הסדר: הענף הראשון שמתקיים רץ, והשאר לא נבדקים."),
+    ]
+    for code, inputs, why in progs:
+        for stdin in inputs:
+            b.add(U, CO, "output", "המשתמש מקליד " + " ואחר כך ".join(f"`{x}`" for x in stdin) + ". מה יודפס?", H_C, why,
+                  [{"kind": "stdout"}], code=code, stdin=stdin, answer=py(code, stdin))
+    b.add(U, CO, "bug", "ציד באגים: הקוד לא רץ. באיזו שורה הבאג?", "בתנאי משווים עם `==`. סימן `=` אחד הוא השמה.",
+          "בתנאי צריך `==`. `=` אחד שומר ערך במשתנה, ובתוך `if` זו שגיאה.",
+          [{"kind": "bugline", "fix": "if n % 4 == 0:", "expect": "yes", "stdin": ["8"]}],
+          lines=["n = int(input())", "if n % 4 = 0:", "    print(\"yes\")", "else:", "    print(\"no\")"], answer=1, stdin=["8"])
+    lines = ["g = int(input())", "if g >= 55:", "    print(\"pass\")", "else:", "    print(\"fail\")"]
+    shown = [lines[i] for i in (3, 0, 4, 1, 2)]
+    b.add(U, CO, "parsons", "סדרו את השורות לתוכנית שמדפיסה pass לציון 55 ומעלה, ו־fail אחרת.", "קודם קולטים, אחר כך `if` ומה שבתוכו, ורק אז `else`.",
+          "קלט ← תנאי ← הפקודה בתוך התנאי ← `else` ← הפקודה בתוך ה־`else`.",
+          [{"kind": "parsons", "expect": "pass", "stdin": ["55"]}, {"kind": "parsons", "expect": "fail", "stdin": ["54"]}],
+          lines=shown, answer=[shown.index(l) for l in lines])
+
+
+# Code from the real exam (16.12 PDF). No review question may contain any of these: the exam stays fair.
+EXAM_SNIPPETS = [
+    'print("Start drawing")', "t.forward(50)\nt.left(90)\nt.left(90)\nt.right(90)", "t.left(90)\nt.left(90)\nt.right(90)",
+    "t.forward(100)\nt.right(90)\nt.forward(50)\nt.right(90)\nt.forward(100)", "t.forward(80)\nt.right(120)\nt.forward(80)\nt.right(90)",
+    't.color("blue")\nt.Forward(80)', "square_draw", "t.forward(150)", 'a = 5\nb = "5"', "def greet():", "23 // 4", "23 % 4",
+    "x = 10\ny = x + 5\nx = 3", 'a = "3"\nb = 3', "total // 100", "next_year", "amout", "weeks", "temp", "rain",
+    'num = int(input("Number: "))',
+]
+
+
+def check_exam_overlap(questions) -> None:
+    for q in questions:
+        texts = [q.get("code") or "", q.get("prompt", "")] + list(q.get("lines") or []) + ["\n".join(q.get("lines") or [])]
+        texts += [str(v) for v in (q.get("option_code") or {}).values()] + [str(o) for o in q.get("options", [])]
+        for snip in EXAM_SNIPPETS:
+            if any(snip in t for t in texts):
+                raise SystemExit(f"{q['id']} contains code from the real exam: {snip!r}")
+
+
 def review(b) -> None:
-    for build in (review_basics, review_func, review_input, review_cond):
+    for build in (review_basics, review_func, review_input, review_cond, more_basics, more_func, more_input, more_cond):  # old ids stay stable
         build(b)
+    check_exam_overlap([q for q in b.questions if q["unit"] == U])
