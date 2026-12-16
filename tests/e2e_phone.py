@@ -352,6 +352,33 @@ def main():
             page.click('[data-topic="SP01.print"]')
             page.click("#again")
             assert Q[page.get_attribute("article[data-qid]", "data-qid")]["topic"] == "SP01.print"
+
+            # 8. the exam review card: open to every student, its topics and its own exam; gone after `until`
+            rev = next(u for u in DATA["units"] if u.get("review"))
+            page.evaluate("localStorage.clear()")
+            page.clock.set_fixed_time(f"{rev['review']['until']}T00:00:00")
+            page.goto(base)
+            page.fill("#code", "champ"); page.click("#go")
+            page.wait_for_selector("[data-topic]")
+            assert page.locator("#revExam").count() == 0, "the review card must be gone after its date"
+            page.clock.set_fixed_time("2026-12-16T21:00:00")
+            page.goto(base)
+            page.wait_for_selector("#revExam")
+            page.screenshot(path=str(OUT / "13-review-card.png"), full_page=True)
+            assert page.locator('[data-topic="SP04.if"][disabled]').count() == 1, "SP04 stays locked"
+            for t in rev["topics"]:
+                page.goto(base)
+                page.click(f'[data-topic="{t["id"]}"]')
+                walk(page, Q, {"REV1-117": "14-review-draw"}, OUT)
+            page.goto(base)
+            page.click("#revExam")
+            n = 0
+            while page.locator("article[data-qid]").count():
+                q = Q[page.get_attribute("article[data-qid]", "data-qid")]
+                assert q["unit"] == rev["id"], q["id"]
+                answer(page, q); n += 1
+            page.wait_for_selector("text=ציון:")
+            assert n == sum(k for _, k in rev["review"]["exam"]), n
             b.close()
     finally:
         server.terminate()

@@ -90,7 +90,28 @@ function unitOpen(i) {
   const m = mastery(unitQs(CLASS.units[j]));
   return unitOpen(j) && (m === null || m >= CLASS.settings.unlock_threshold);
 }
-function openUnitIds() { return new Set(CLASS.units.filter((u, i) => unitOpen(i)).map(u => u.id)); }
+function openUnitIds() { return new Set(CLASS.units.filter((u, i) => !u.review && unitOpen(i)).map(u => u.id)); }
+/* A review unit (before an exam) is not part of the course: it has its own card on the home page, open to everyone,
+   until the morning of review.until (local time). It is kept last in the class file so course indexes do not move. */
+function activeReview() {
+  return CLASS.units.find(u => u.review && Date.now() < new Date(u.review.until + 'T00:00:00').getTime()) || null;
+}
+function reviewCard() {
+  const r = activeReview(); if (!r) return '';
+  const m = mastery(unitQs(r));
+  const topics = r.topics.filter(t => topicQs(t).length).map(t => { const tm = mastery(topicQs(t));
+    return `<button data-topic="${t.id}"><div class="row"><span>${esc(t.title)}</span><span class="stars" aria-label="${pct(tm)} אחוז">${stars(tm)}</span></div>
+      <div class="bar"><span style="width:${pct(tm)}%"></span></div></button>`; }).join('');
+  return `<section class="card review"><div class="row"><h2>${esc(r.title)}</h2><span class="pill">${pct(m)}%</span></div>
+    <p class="muted">${esc(r.review.label)}. תרגול ממוקד ומבחן חזרה באותו מבנה.</p>
+    <div class="stack" style="margin-top:8px">${topics}
+      <button class="primary" id="revExam">📝 מבחן חזרה (${r.review.exam.reduce((a, [, n]) => a + n, 0)} שאלות)</button></div></section>`;
+}
+function reviewExam() {
+  const r = activeReview(); if (!r) return home();
+  const qs = r.review.exam.flatMap(([tid, n]) => pick(CLASS.questions.filter(q => q.topic === tid)).slice(0, n));
+  exam(qs, 0, 'rev_exam_done');
+}
 function stars(m) { const n = (CLASS.settings.stars || []).filter(t => (m || 0) >= t).length; return '★'.repeat(n) + `<span class="off">${'★'.repeat(3 - n)}</span>`; }
 function mistakes() { return CLASS.questions.filter(q => { const r = S.progress[q.id]; return r && r.wrong > 0 && streakOf(r) < 2; }); }
 function dueMistakes() { const now = Date.now(); return mistakes().filter(q => S.progress[q.id].due <= now); }
@@ -238,7 +259,7 @@ async function pickClass(idx) {
 
 function home() {
   const due = dueMistakes().length, all = mistakes().length;
-  const units = CLASS.units.map((u, i) => {
+  const units = CLASS.units.filter(u => !u.review).map((u, i) => {
     const qs = unitQs(u), m = mastery(qs), open = unitOpen(i);
     let pj = i - 1;
     while (pj > 0 && mastery(unitQs(CLASS.units[pj])) === null) pj--;
@@ -258,6 +279,7 @@ function home() {
   app.innerHTML = `
     <div class="topbar"><div><h1>${esc(CLASS.name)}</h1><span class="muted">בהצלחה בתרגול!</span></div>
       <span>${S.teacher ? '<span class="pill">👩‍🏫 מורה</span> ' : ''}<span class="pill" title="ימים ברצף">🔥 ${streakDays()}</span></span></div>
+    ${reviewCard()}
     <div class="grid2" style="margin-top:12px">
       <button id="mist"><strong>הטעויות שלי</strong><br><span class="muted">${due ? due + ' לחזרה היום' : all ? 'אין חזרות להיום' : 'עוד אין טעויות'}</span></button>
       <button id="exam"><strong>מבחן מדומה</strong><br><span class="muted">כמו במבחן, בלי רמזים</span></button>
@@ -272,6 +294,7 @@ function home() {
     if (qs.length) practice(qs.slice(0, SESSION_SIZE), 'הטעויות שלי', true);
   };
   document.getElementById('exam').onclick = examStart;
+  const rx = document.getElementById('revExam'); if (rx) rx.onclick = reviewExam;
   app.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
     const open = openUnitIds();
     practice(pick(coreOf(q => q.type === b.dataset.type && open.has(q.unit))), TYPE_LABEL[b.dataset.type], false, 'type:' + b.dataset.type);
@@ -292,8 +315,8 @@ function typeChips() {
 function topicById(id) { return CLASS.units.flatMap(u => u.topics).find(x => x.id === id); }
 function topicDone(t) { const core = topicQs(t); return core.length > 0 && mastery(core) === 1; }
 function nextTopic(id) {       // the next open topic (in course order) that is not mastered yet; wraps around
-  const open = openUnitIds();
-  const list = CLASS.units.filter(u => open.has(u.id)).flatMap(u => u.topics).filter(t => topicQs(t).length);
+  const open = openUnitIds(), rev = CLASS.units.find(u => u.review && u.topics.some(t => t.id === id));
+  const list = (rev ? [rev] : CLASS.units.filter(u => open.has(u.id))).flatMap(u => u.topics).filter(t => topicQs(t).length);
   const at = list.findIndex(t => t.id === id);
   const order = [...list.slice(at + 1), ...list.slice(0, Math.max(at, 0))];
   return order.find(t => !topicDone(t)) || null;
@@ -314,11 +337,12 @@ function startTopic(id, again) {
   app.innerHTML = `<div class="card stack"><h1>⭐ ${esc(t.title)}: הנושא בשליטה</h1>
     <p>ענית נכון על כל השאלות בנושא הזה. ${n ? 'כדאי להתקדם לנושא הבא.' : 'כל הנושאים הפתוחים בשליטה! אפשר לנסות מבחן מדומה.'}</p>
     ${nextTopicButton(id)}
-    ${n ? '' : '<button class="primary" id="examGo">למבחן מדומה</button>'}
+    ${n ? '' : `<button class="primary" id="examGo">${CLASS.units.some(u => u.review && u.topics.some(x => x.id === id)) ? 'למבחן החזרה' : 'למבחן מדומה'}</button>`}
     <button id="again">בכל זאת לתרגל את הנושא הזה</button>
     <button class="ghost" id="home">חזרה לדף הבית</button></div>`;
   wireNextTopic(id);
-  const ex = document.getElementById('examGo'); if (ex) ex.onclick = examStart;
+  const ex = document.getElementById('examGo');
+  if (ex) ex.onclick = CLASS.units.some(u => u.review && u.topics.some(x => x.id === id)) ? reviewExam : examStart;
   document.getElementById('again').onclick = () => startTopic(id, true);
   document.getElementById('home').onclick = home;
 }
@@ -625,7 +649,7 @@ function examStart() {
   document.getElementById('start').onclick = () => exam(shuffle(pool).slice(0, cfg.questions), S.timer === null ? cfg.timer_default_on : S.timer ? cfg.timer_minutes : 0);
 }
 
-function exam(qs, minutes) {
+function exam(qs, minutes, event) {
   const results = [];
   const end = minutes ? Date.now() + minutes * 60000 : 0;
   let i = 0;
@@ -637,7 +661,7 @@ function exam(qs, minutes) {
       onDone: (ok, value) => { results.push({ q, ok }); if (!ok) record(q, 'fail', choiceOf(q, value)); else record(q, 'first'); next(); } });
   };
   const finish = () => {
-    track('exam_done', `${results.filter(r => r.ok).length}/${qs.length}:timer-${minutes ? 'on' : 'off'}`);
+    track(event || 'exam_done', `${results.filter(r => r.ok).length}/${qs.length}:timer-${minutes ? 'on' : 'off'}`);
     const right = results.filter(r => r.ok).length;
     const byTopic = {};
     results.forEach(r => { const t = byTopic[r.q.topic] || (byTopic[r.q.topic] = [0, 0]); t[1]++; if (r.ok) t[0]++; });

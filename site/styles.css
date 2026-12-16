@@ -108,3 +108,5 @@ table.trace input { padding: 6px; text-align: center; min-width: 3.2em; }
 .slotrow + .slotrow { margin-top: 10px; }
 select { font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
 .typechips { margin-top: 8px; }
+.card.review { border: 2px solid var(--accent); background: var(--accent-soft); }
+.card.review button:not(.primary) { background: var(--card); }

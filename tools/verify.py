@@ -214,6 +214,14 @@ def check_entry(R: Runner, q: dict, entry: dict) -> None:
         if r["error"] or r["stdout"] != norm(answer):
             raise Fail(f"{entry['expr']} is {r['stdout']!r} ({r['error']}), answer {answer!r}")
 
+    elif kind == "input_count":  # how many times does the program ask for input? (the fewest lines it runs with)
+        need = next((k for k in range(8) if R.run(code, [f"v{i}" for i in range(k)])["error"] is None), None)
+        if R.collecting:
+            return
+        same = [o for o in q["options"] if entry["option_counts"][o] == need]
+        if same != [answer]:
+            raise Fail(f"the program reads input {need} times; matching options {same}, expected [{answer!r}]")
+
     elif kind == "turtle_option":
         st = turtle_state(code)
         field, values = entry["field"], entry["option_values"]

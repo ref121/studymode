@@ -155,6 +155,50 @@
      "title": "לולאות מקוננות (העשרה)"
     }
    ]
+  },
+  {
+   "id": "REV1",
+   "title": "🎯 חזרה למבחן SP01–SP04",
+   "review": {
+    "until": "2026-12-22",
+    "label": "המבחן ביום ראשון 20.12",
+    "exam": [
+     [
+      "REV1.basics",
+      4
+     ],
+     [
+      "REV1.func",
+      7
+     ],
+     [
+      "REV1.input",
+      7
+     ],
+     [
+      "REV1.cond",
+      2
+     ]
+    ]
+   },
+   "topics": [
+    {
+     "id": "REV1.input",
+     "title": "קלט והמרות"
+    },
+    {
+     "id": "REV1.func",
+     "title": "פונקציות עם הצב"
+    },
+    {
+     "id": "REV1.basics",
+     "title": "הדפסה, הערות ו־Turtle"
+    },
+    {
+     "id": "REV1.cond",
+     "title": "תנאים"
+    }
+   ]
   }
  ],
  "questions": [
@@ -8381,6 +8425,1659 @@
      }
     }
    ]
+  },
+  {
+   "id": "REV1-101",
+   "unit": "REV1",
+   "topic": "REV1.basics",
+   "type": "output",
+   "core": true,
+   "prompt": "מה יודפס?",
+   "code": "print(\"A\")  # print(\"B\")\n# print(\"C\")\nprint(\"D\")",
+   "answer": "A\nD",
+   "answer_hints": {
+    "A\nB\nC\nD": "הערה (`#`) לא רצה, גם אם כתובה בה פקודה."
+   },
+   "hint": "כל מה שאחרי `#` באותה שורה הוא הערה, ו־Python מתעלם ממנו.",
+   "explanation": "השורה השנייה כולה הערה, ובשורה הראשונה רק `print(\"A\")` רץ. לכן מודפסים A ו־D.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-102",
+   "unit": "REV1",
+   "topic": "REV1.basics",
+   "type": "opm",
+   "core": true,
+   "prompt": "בשורת הקוד הזו, מה האובייקט, מה הפעולה ומה הפרמטר?",
+   "code": "t.backward(35)",
+   "slots": [
+    {
+     "key": "object",
+     "label": "האובייקט"
+    },
+    {
+     "key": "method",
+     "label": "הפעולה"
+    },
+    {
+     "key": "parameter",
+     "label": "הפרמטר"
+    }
+   ],
+   "options": [
+    "t",
+    "backward",
+    "35",
+    "t.backward"
+   ],
+   "answer": {
+    "object": "t",
+    "method": "backward",
+    "parameter": "35"
+   },
+   "hint": "האובייקט כתוב לפני הנקודה, והפרמטר בתוך הסוגריים.",
+   "explanation": "`t` הוא הצב (האובייקט), `backward` היא הפעולה, ו־`35` הוא הפרמטר: כמה צעדים לזוז אחורה.",
+   "verify": [
+    {
+     "kind": "ast_call"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-103",
+   "unit": "REV1",
+   "topic": "REV1.basics",
+   "type": "state",
+   "core": true,
+   "prompt": "הצב מתחיל באמצע המסך ופונה ימינה. לאן הוא פונה בסוף?",
+   "code": "t.right(90)\nt.right(90)\nt.left(90)\nt.right(90)",
+   "options": [
+    "ימינה",
+    "למעלה",
+    "שמאלה",
+    "למטה"
+   ],
+   "answer": "שמאלה",
+   "drawing": "after",
+   "hint": "עקבו אחרי כל פנייה בנפרד.",
+   "explanation": "ימינה ← למטה ← שמאלה ← למטה ← שמאלה. שתי פניות ימינה ואחת שמאלה מבטלות זו את זו, ונשארת פנייה ימינה אחת נוספת.",
+   "verify": [
+    {
+     "kind": "turtle_option",
+     "field": "heading",
+     "option_values": {
+      "ימינה": 0,
+      "למעלה": 90,
+      "שמאלה": 180,
+      "למטה": 270
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-104",
+   "unit": "REV1",
+   "topic": "REV1.basics",
+   "type": "tf",
+   "core": true,
+   "prompt": "נכון או לא נכון: הקוד מצייר שני קווים, עם רווח של 60 ביניהם.",
+   "code": "t.forward(60)\nt.penup()\nt.forward(30)\nt.forward(30)\nt.pendown()\nt.forward(60)",
+   "options": [
+    "נכון",
+    "לא נכון"
+   ],
+   "answer": "נכון",
+   "drawing": "after",
+   "hint": "בין `penup()` ל־`pendown()` הצב זז בלי לצייר.",
+   "explanation": "נכון. 30 + 30 צעדים עם עט מורם הם רווח של 60, ואחריו קו שני.",
+   "verify": [
+    {
+     "kind": "turtle_claim",
+     "claim": {
+      "segments": 2,
+      "x": 180
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-105",
+   "unit": "REV1",
+   "topic": "REV1.basics",
+   "type": "bug",
+   "core": true,
+   "prompt": "ציד באגים: הקוד אמור לצייר משושה (6 צלעות שוות), אבל הוא לא נסגר. באיזו שורה הבאג?",
+   "lines": [
+    "t.forward(40)",
+    "t.left(60)",
+    "t.forward(40)",
+    "t.left(60)",
+    "t.forward(40)",
+    "t.left(60)",
+    "t.forward(40)",
+    "t.left(60)",
+    "t.forward(40)",
+    "t.left(90)",
+    "t.forward(40)",
+    "t.left(60)"
+   ],
+   "answer": 9,
+   "hint": "במשושה הצב מסתובב בסך הכול 360° בשש פניות שוות.",
+   "explanation": "360 ÷ 6 = 60, ולכן כל פנייה צריכה להיות 60°. בשורה 10 כתוב 90.",
+   "verify": [
+    {
+     "kind": "bugline",
+     "fix": "t.left(60)",
+     "turtle": {
+      "segments": 6,
+      "closed": true
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-106",
+   "unit": "REV1",
+   "topic": "REV1.basics",
+   "type": "bug",
+   "core": true,
+   "prompt": "ציד באגים: הקוד לא רץ, יש בו שגיאת כתיבה אחת. באיזו שורה?",
+   "lines": [
+    "t.forward(50)",
+    "t.PenUp()",
+    "t.forward(50)",
+    "t.pendown()",
+    "t.forward(50)"
+   ],
+   "answer": 1,
+   "hint": "Python מבחין בין אותיות גדולות לקטנות.",
+   "explanation": "`PenUp` כתוב באותיות גדולות. השם הנכון הוא `penup`, כולו באותיות קטנות.",
+   "verify": [
+    {
+     "kind": "bugline",
+     "fix": "t.penup()",
+     "turtle": {
+      "segments": 2,
+      "x": 150
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-107",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "output",
+   "core": true,
+   "prompt": "מה יודפס?",
+   "code": "def hello():\n    print(\"Hi\")\n\nprint(\"Start\")",
+   "answer": "Start",
+   "answer_hints": {
+    "Start\nHi": "הפונקציה הוגדרה, אבל אף אחד לא קרא לה."
+   },
+   "hint": "הגדרה (`def`) רק מלמדת את Python מה הפונקציה עושה. הקוד שבתוכה רץ רק כשקוראים לה, בכל קריאה מחדש.",
+   "explanation": "אין קריאה ל־`hello()`, ולכן `Hi` לא מודפס אף פעם.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-108",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "output",
+   "core": true,
+   "prompt": "מה יודפס?",
+   "code": "def line():\n    print(\"---\")\n\nprint(\"A\")\nline()\nprint(\"B\")\nline()",
+   "answer": "A\n---\nB\n---",
+   "answer_hints": {
+    "A\nB\n---": "הקוד בפונקציה רץ בדיוק במקום שבו קוראים לה."
+   },
+   "hint": "הגדרה (`def`) רק מלמדת את Python מה הפונקציה עושה. הקוד שבתוכה רץ רק כשקוראים לה, בכל קריאה מחדש.",
+   "explanation": "בכל קריאה ל־`line()` מודפס `---`, במקום שבו נמצאת הקריאה.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-109",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "output",
+   "core": true,
+   "prompt": "מה יודפס?",
+   "code": "def a():\n    print(\"1\")\n\ndef b():\n    print(\"2\")\n    a()\n\nb()\na()",
+   "answer": "2\n1\n1",
+   "answer_hints": {
+    "1\n2\n1": "סדר ההגדרות לא משנה. הסדר נקבע לפי הקריאות: קודם `b()`."
+   },
+   "hint": "הגדרה (`def`) רק מלמדת את Python מה הפונקציה עושה. הקוד שבתוכה רץ רק כשקוראים לה, בכל קריאה מחדש.",
+   "explanation": "`b()` מדפיסה 2 ואז קוראת ל־`a()` שמדפיסה 1. אחר כך `a()` שוב: 1.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-110",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "output",
+   "core": true,
+   "prompt": "מה יודפס?",
+   "code": "def show():\n    print(\"*\")\n    print(\"**\")\n\nshow()\nprint(\"end\")\nshow()",
+   "answer": "*\n**\nend\n*\n**",
+   "answer_hints": {},
+   "hint": "הגדרה (`def`) רק מלמדת את Python מה הפונקציה עושה. הקוד שבתוכה רץ רק כשקוראים לה, בכל קריאה מחדש.",
+   "explanation": "בכל קריאה שתי השורות של הפונקציה רצות לפי הסדר.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-111",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "mcq",
+   "core": true,
+   "prompt": "כמה פעמים התוכנית תבקש מהמשתמש להקליד משהו?",
+   "code": "def ask():\n    n = input()\n    print(\"Got\", n)\n\nask()\nask()\nask()",
+   "options": [
+    "אף פעם",
+    "פעם אחת",
+    "פעמיים",
+    "שלוש פעמים"
+   ],
+   "answer": "שלוש פעמים",
+   "option_hints": {
+    "פעם אחת": "`input()` כתוב פעם אחת, אבל הוא רץ בכל קריאה לפונקציה."
+   },
+   "hint": "הגדרה (`def`) רק מלמדת את Python מה הפונקציה עושה. הקוד שבתוכה רץ רק כשקוראים לה, בכל קריאה מחדש.",
+   "explanation": "`input()` נמצא בתוך הפונקציה, והפונקציה נקראת שלוש פעמים. בכל קריאה הקוד שבתוכה רץ מחדש, כולל `input()`.",
+   "verify": [
+    {
+     "kind": "input_count",
+     "option_counts": {
+      "אף פעם": 0,
+      "פעם אחת": 1,
+      "פעמיים": 2,
+      "שלוש פעמים": 3
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-112",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "mcq",
+   "core": true,
+   "prompt": "כמה פעמים התוכנית תבקש מהמשתמש להקליד משהו?",
+   "code": "def ask():\n    n = input()\n    print(\"Got\", n)\n\nprint(\"Ready\")",
+   "options": [
+    "אף פעם",
+    "פעם אחת",
+    "פעמיים",
+    "שלוש פעמים"
+   ],
+   "answer": "אף פעם",
+   "option_hints": {
+    "פעם אחת": "`def` רק מגדיר את הפונקציה. הקוד שבתוכה רץ רק כשקוראים לה."
+   },
+   "hint": "הגדרה (`def`) רק מלמדת את Python מה הפונקציה עושה. הקוד שבתוכה רץ רק כשקוראים לה, בכל קריאה מחדש.",
+   "explanation": "הפונקציה מוגדרת, אבל אף אחד לא קורא לה, ולכן `input()` לא רץ אף פעם.",
+   "verify": [
+    {
+     "kind": "input_count",
+     "option_counts": {
+      "אף פעם": 0,
+      "פעם אחת": 1,
+      "פעמיים": 2,
+      "שלוש פעמים": 3
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-113",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "draw",
+   "core": true,
+   "prompt": "מה הקוד יצייר? בחרו את הציור הנכון. הנקודה האפורה היא המקום שבו הצב מתחיל.",
+   "code": "def square():\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n\nsquare()\nt.left(90)\nsquare()",
+   "options": [
+    "ציור א",
+    "ציור ב",
+    "ציור ג",
+    "ציור ד"
+   ],
+   "answer": "ציור א",
+   "option_code": {
+    "ציור א": "def square():\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n\nsquare()\nt.left(90)\nsquare()",
+    "ציור ב": "def square():\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n\nsquare()\nt.left(180)\nsquare()",
+    "ציור ג": "def square():\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n\nsquare()\nt.right(90)\nsquare()",
+    "ציור ד": "def square():\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n\nsquare()"
+   },
+   "hint": "הגדרה (`def`) רק מלמדת את Python מה הפונקציה עושה. הקוד שבתוכה רץ רק כשקוראים לה, בכל קריאה מחדש. עקבו אחרי הכיוון של הצב לפני הקריאה השנייה.",
+   "explanation": "הריבוע הראשון נבנה למעלה וימינה, והצב חוזר לנקודת ההתחלה ופונה ימינה. אחרי `left(90)` הוא פונה למעלה, ולכן הריבוע השני נבנה למעלה ושמאלה: שני ריבועים זה לצד זה.",
+   "verify": [
+    {
+     "kind": "draw"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-114",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "draw",
+   "core": true,
+   "prompt": "מה הקוד יצייר? בחרו את הציור הנכון. הנקודה האפורה היא המקום שבו הצב מתחיל.",
+   "code": "def step():\n    t.forward(30)\n    t.left(90)\n    t.forward(30)\n    t.right(90)\n\nstep()\nstep()\nstep()",
+   "options": [
+    "ציור א",
+    "ציור ב",
+    "ציור ג",
+    "ציור ד"
+   ],
+   "answer": "ציור ב",
+   "option_code": {
+    "ציור א": "def step():\n    t.forward(30)\n    t.right(90)\n    t.forward(30)\n    t.left(90)\n\nstep()\nstep()\nstep()",
+    "ציור ב": "def step():\n    t.forward(30)\n    t.left(90)\n    t.forward(30)\n    t.right(90)\n\nstep()\nstep()\nstep()",
+    "ציור ג": "def step():\n    t.forward(30)\n    t.left(90)\n    t.forward(30)\n    t.right(90)\n\nstep()\nstep()",
+    "ציור ד": "def step():\n    t.forward(30)\n    t.left(90)\n    t.forward(30)\n    t.right(90)\n\nstep()\nstep()\nstep()\nstep()"
+   },
+   "hint": "הגדרה (`def`) רק מלמדת את Python מה הפונקציה עושה. הקוד שבתוכה רץ רק כשקוראים לה, בכל קריאה מחדש.",
+   "explanation": "כל קריאה ל־`step()` מציירת מדרגה אחת: ימינה ואז למעלה, והצב חוזר לפנות ימינה. שלוש קריאות = שלוש מדרגות שעולות ימינה.",
+   "verify": [
+    {
+     "kind": "draw"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-115",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "state",
+   "core": true,
+   "prompt": "הצב מתחיל באמצע המסך ופונה ימינה. לאן הוא פונה בסוף?",
+   "code": "def turn():\n    t.left(90)\n    t.left(90)\n\nturn()\nt.right(90)\nturn()",
+   "options": [
+    "ימינה",
+    "למעלה",
+    "שמאלה",
+    "למטה"
+   ],
+   "answer": "למטה",
+   "drawing": "after",
+   "hint": "הגדרה (`def`) רק מלמדת את Python מה הפונקציה עושה. הקוד שבתוכה רץ רק כשקוראים לה, בכל קריאה מחדש. כל קריאה ל־`turn()` היא חצי סיבוב.",
+   "explanation": "`turn()` = שתי פניות שמאלה = 180°. ימינה ← `turn()` ← שמאלה ← `right(90)` ← למעלה ← `turn()` ← למטה.",
+   "verify": [
+    {
+     "kind": "turtle_option",
+     "field": "heading",
+     "option_values": {
+      "ימינה": 0,
+      "למעלה": 90,
+      "שמאלה": 180,
+      "למטה": 270
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-116",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "state",
+   "core": true,
+   "prompt": "הצב מתחיל ב־`(0, 0)` ופונה ימינה. איפה הוא נמצא בסוף?",
+   "code": "def go():\n    t.forward(50)\n    t.left(90)\n\ngo()\ngo()",
+   "options": [
+    "(50, 50)",
+    "(100, 0)",
+    "(50, 0)",
+    "(0, 50)"
+   ],
+   "answer": "(50, 50)",
+   "drawing": "after",
+   "code_options": true,
+   "option_hints": {
+    "(100, 0)": "בסוף כל קריאה הצב פונה שמאלה ב־90°, ולכן בקריאה השנייה הוא כבר הולך למעלה."
+   },
+   "hint": "הגדרה (`def`) רק מלמדת את Python מה הפונקציה עושה. הקוד שבתוכה רץ רק כשקוראים לה, בכל קריאה מחדש.",
+   "explanation": "קריאה ראשונה: 50 ימינה ל־(50, 0), ופנייה למעלה. קריאה שנייה: 50 למעלה ל־(50, 50).",
+   "verify": [
+    {
+     "kind": "turtle_option",
+     "field": "pos",
+     "option_values": {
+      "(50, 50)": [
+       50,
+       50
+      ],
+      "(100, 0)": [
+       100,
+       0
+      ],
+      "(50, 0)": [
+       50,
+       0
+      ],
+      "(0, 50)": [
+       0,
+       50
+      ]
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-117",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "tf",
+   "core": true,
+   "prompt": "נכון או לא נכון: הקוד מצייר ריבוע כחול.",
+   "code": "def square():\n    t.forward(60)\n    t.left(90)\n    t.forward(60)\n    t.left(90)\n    t.forward(60)\n    t.left(90)\n    t.forward(60)\n    t.left(90)\n\nt.color(\"blue\")",
+   "options": [
+    "נכון",
+    "לא נכון"
+   ],
+   "answer": "לא נכון",
+   "hint": "הגדרה (`def`) רק מלמדת את Python מה הפונקציה עושה. הקוד שבתוכה רץ רק כשקוראים לה, בכל קריאה מחדש.",
+   "explanation": "לא נכון. הפונקציה `square` מוגדרת, אבל אין קריאה `square()`, ולכן שום דבר לא מצויר.",
+   "verify": [
+    {
+     "kind": "turtle_claim",
+     "claim": {
+      "segments": 4
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-118",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "bug",
+   "core": true,
+   "prompt": "ציד באגים: הקוד אמור לצייר משולש, אבל מתקבל קו ישר ארוך. באיזו שורה הבאג?",
+   "lines": [
+    "def side():",
+    "    t.forward(70)",
+    "t.left(120)",
+    "side()",
+    "side()",
+    "side()"
+   ],
+   "answer": 2,
+   "hint": "בדקו נקודתיים, הזחה וסוגריים בקריאה לפונקציה.",
+   "explanation": "`t.left(120)` לא מוזח, ולכן הוא לא חלק מהפונקציה: הוא רץ פעם אחת בלבד, לפני הקריאות. צריך להזיח אותו.",
+   "verify": [
+    {
+     "kind": "bugline",
+     "fix": "    t.left(120)",
+     "turtle": {
+      "segments": 3,
+      "closed": true
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-119",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "bug",
+   "core": true,
+   "prompt": "ציד באגים: הקוד אמור לצייר ריבוע, אבל לא מצויר כלום (וגם אין שגיאה). באיזו שורה הבאג?",
+   "lines": [
+    "def square():",
+    "    t.forward(50)",
+    "    t.left(90)",
+    "    t.forward(50)",
+    "    t.left(90)",
+    "    t.forward(50)",
+    "    t.left(90)",
+    "    t.forward(50)",
+    "    t.left(90)",
+    "square"
+   ],
+   "answer": 9,
+   "hint": "בדקו נקודתיים, הזחה וסוגריים בקריאה לפונקציה.",
+   "explanation": "כדי לקרוא לפונקציה צריך סוגריים: `square()`. בלי סוגריים Python רק מזכיר את השם, ולא מריץ אותה.",
+   "verify": [
+    {
+     "kind": "bugline",
+     "fix": "square()",
+     "turtle": {
+      "segments": 4,
+      "closed": true
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-120",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "bug",
+   "core": true,
+   "prompt": "ציד באגים: הקוד לא רץ בכלל. באיזו שורה הבאג?",
+   "lines": [
+    "def flag()",
+    "    t.left(90)",
+    "    t.forward(60)",
+    "flag()"
+   ],
+   "answer": 0,
+   "hint": "בדקו נקודתיים, הזחה וסוגריים בקריאה לפונקציה.",
+   "explanation": "בסוף שורת `def` חייבות להיות נקודתיים: `def flag():`.",
+   "verify": [
+    {
+     "kind": "bugline",
+     "fix": "def flag():",
+     "turtle": {
+      "segments": 1,
+      "y": 60
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-121",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "fill",
+   "core": true,
+   "prompt": "השלימו את השורה האחרונה כך שהמשולש יצויר.",
+   "code": "def tri():\n    t.forward(60)\n    t.left(120)\n    t.forward(60)\n    t.left(120)\n    t.forward(60)\n    t.left(120)\n\n[[0]]",
+   "blanks": [
+    {
+     "options": [
+      "tri()",
+      "tri",
+      "def tri()",
+      "t.tri()"
+     ],
+     "answer": "tri()"
+    }
+   ],
+   "option_hints": {
+    "tri": "בלי סוגריים הפונקציה לא נקראת.",
+    "t.tri()": "`tri` היא פונקציה שלנו, לא פעולה של הצב."
+   },
+   "hint": "איך קוראים לפונקציה שהגדרנו?",
+   "explanation": "קוראים לפונקציה בשם שלה ועם סוגריים: `tri()`. בלי סוגריים היא לא רצה, ו־`def` בא רק בהגדרה.",
+   "verify": [
+    {
+     "kind": "blanks",
+     "turtle": {
+      "segments": 3,
+      "closed": true
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-122",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "fill",
+   "core": true,
+   "prompt": "רוצים לקבל את הציור שבתמונה: שני ריבועים שנוגעים רק בפינה. בכמה מעלות צריך לפנות בין הקריאות?",
+   "code": "def square():\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n    t.forward(40)\n    t.left(90)\n\nsquare()\nt.left([[0]])\nsquare()",
+   "drawing": "target",
+   "blanks": [
+    {
+     "options": [
+      "90",
+      "180",
+      "270",
+      "360"
+     ],
+     "answer": "180"
+    }
+   ],
+   "option_hints": {
+    "360": "סיבוב שלם מחזיר את הצב לאותו כיוון, והריבוע השני יצויר בדיוק על הראשון."
+   },
+   "hint": "הריבוע נבנה תמיד משמאל לכיוון שאליו הצב פונה. לאן הצב צריך לפנות?",
+   "explanation": "אחרי הריבוע הראשון הצב חוזר להתחלה ופונה ימינה. אחרי `left(180)` הוא פונה שמאלה, והריבוע השני נבנה למטה ושמאלה.",
+   "verify": [
+    {
+     "kind": "blanks",
+     "turtle": {
+      "drawing": [
+       [
+        [
+         -40.0,
+         -40.0
+        ],
+        [
+         -40.0,
+         0.0
+        ],
+        "black"
+       ],
+       [
+        [
+         -40.0,
+         -40.0
+        ],
+        [
+         -0.0,
+         -40.0
+        ],
+        "black"
+       ],
+       [
+        [
+         -40.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0
+        ],
+        "black"
+       ],
+       [
+        [
+         -0.0,
+         -40.0
+        ],
+        [
+         -0.0,
+         0.0
+        ],
+        "black"
+       ],
+       [
+        [
+         -0.0,
+         0.0
+        ],
+        [
+         0.0,
+         40.0
+        ],
+        "black"
+       ],
+       [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         40.0,
+         0.0
+        ],
+        "black"
+       ],
+       [
+        [
+         0.0,
+         40.0
+        ],
+        [
+         40.0,
+         40.0
+        ],
+        "black"
+       ],
+       [
+        [
+         40.0,
+         0.0
+        ],
+        [
+         40.0,
+         40.0
+        ],
+        "black"
+       ]
+      ]
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-123",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "parsons",
+   "core": true,
+   "prompt": "סדרו את השורות: פונקציה שמציירת דגל (עמוד למעלה ואז קו ימינה), וקריאה אליה. בתמונה: הציור שצריך לקבל.",
+   "lines": [
+    "    t.forward(40)",
+    "def flag():",
+    "flag()",
+    "    t.forward(80)",
+    "    t.right(90)",
+    "    t.left(90)"
+   ],
+   "answer": [
+    1,
+    5,
+    3,
+    4,
+    0,
+    2
+   ],
+   "drawing": "after",
+   "hint": "קודם `def`, אחריה השורות המוזחות לפי סדר הציור, ובסוף הקריאה.",
+   "explanation": "קודם מגדירים את הפונקציה: פנייה למעלה, עמוד באורך 80, פנייה ימינה וקו באורך 40. הקריאה `flag()` באה אחרי ההגדרה.",
+   "verify": [
+    {
+     "kind": "parsons",
+     "turtle": {
+      "x": 40,
+      "y": 80,
+      "heading": 0,
+      "segments": 2
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-124",
+   "unit": "REV1",
+   "topic": "REV1.func",
+   "type": "parsons",
+   "core": true,
+   "prompt": "סדרו את השורות: פונקציה שמציירת קו קצר ומשאירה אחריו רווח, וקריאה אליה.",
+   "lines": [
+    "    t.forward(10)",
+    "def dash():",
+    "dash()",
+    "    t.penup()",
+    "    t.forward(20)",
+    "    t.pendown()"
+   ],
+   "answer": [
+    1,
+    4,
+    3,
+    0,
+    5,
+    2
+   ],
+   "drawing": "after",
+   "hint": "בתוך הפונקציה: קו, הרמת עט, רווח, הורדת עט. הקריאה באה אחרי ההגדרה.",
+   "explanation": "`dash()` מציירת 20 צעדים, מרימה את העט, עוברת 10 צעדים בלי לצייר ומורידה את העט שוב.",
+   "verify": [
+    {
+     "kind": "parsons",
+     "turtle": {
+      "x": 30,
+      "segments": 1,
+      "pen": "down"
+     }
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-125",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "output",
+   "core": true,
+   "prompt": "המשתמש מקליד `7`, לוחץ Enter, ואחר כך מקליד `3`. מה יודפס?",
+   "code": "x = input()\ny = input()\nprint(x + y)",
+   "answer": "73",
+   "answer_hints": {
+    "10": "זו בדיוק הטעות שהשאלה בודקת: `input()` מחזיר טקסט, ו־`+` בין שני טקסטים מצמיד אותם."
+   },
+   "stdin": [
+    "7",
+    "3"
+   ],
+   "hint": "`input()` מחזיר תמיד טקסט (str), גם כשמקלידים ספרות. כדי לחשב צריך להמיר עם `int(...)`.",
+   "explanation": "`x` ו־`y` הם הטקסטים `\"7\"` ו־`\"3\"`. חיבור של טקסטים מצמיד אותם: `73`.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-126",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "output",
+   "core": true,
+   "prompt": "המשתמש מקליד `7`, לוחץ Enter, ואחר כך מקליד `3`. מה יודפס?",
+   "code": "x = int(input())\ny = int(input())\nprint(x + y)",
+   "answer": "10",
+   "answer_hints": {
+    "73": "כאן הקלט עבר המרה עם `int`, ולכן אלה מספרים ולא טקסט."
+   },
+   "stdin": [
+    "7",
+    "3"
+   ],
+   "hint": "`input()` מחזיר תמיד טקסט (str), גם כשמקלידים ספרות. כדי לחשב צריך להמיר עם `int(...)`.",
+   "explanation": "`int(input())` הופך את הקלט למספר כבר כשהוא נקלט, ולכן 7 + 3 = 10.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-127",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "output",
+   "core": true,
+   "prompt": "מה יודפס?",
+   "code": "a = \"4\"\nb = 4\nprint(a + a + a)\nprint(b + b + b)",
+   "answer": "444\n12",
+   "answer_hints": {
+    "12\n12": "`a` הוא טקסט (יש מרכאות), ולכן `+` מצמיד: `444`.",
+    "444\n444": "`b` הוא מספר (בלי מרכאות), ולכן `+` מחבר: 12."
+   },
+   "hint": "`input()` מחזיר תמיד טקסט (str), גם כשמקלידים ספרות. כדי לחשב צריך להמיר עם `int(...)`.",
+   "explanation": "`a` הוא הטקסט `\"4\"`, ושלושה טקסטים מוצמדים: `444`. `b` הוא המספר 4, ו־4 + 4 + 4 = 12.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-128",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "output",
+   "core": true,
+   "prompt": "המשתמש מקליד `6`. מה יודפס?",
+   "code": "n = input()\nprint(n + n)",
+   "answer": "66",
+   "answer_hints": {
+    "12": "`n` הוא טקסט, כי לא הייתה המרה עם `int`."
+   },
+   "stdin": [
+    "6"
+   ],
+   "hint": "`input()` מחזיר תמיד טקסט (str), גם כשמקלידים ספרות. כדי לחשב צריך להמיר עם `int(...)`.",
+   "explanation": "בלי `int` הקלט נשאר טקסט, ו־`\"6\" + \"6\"` הוא `66`.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-129",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "output",
+   "core": true,
+   "prompt": "מה יודפס?",
+   "code": "a = int(\"3\") + int(\"4\")\nb = \"3\" + \"4\"\nprint(a, b)",
+   "answer": "7 34",
+   "answer_hints": {
+    "34 34": "`int(\"3\")` הופך את הטקסט למספר 3, ולכן `a` הוא סכום של מספרים.",
+    "7 7": "ב־`b` אין המרה: שני טקסטים מוצמדים."
+   },
+   "hint": "`input()` מחזיר תמיד טקסט (str), גם כשמקלידים ספרות. כדי לחשב צריך להמיר עם `int(...)`.",
+   "explanation": "`a` הוא 3 + 4 = 7 (אחרי המרה למספרים). `b` הוא הצמדה של טקסטים: `34`.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-130",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "output",
+   "core": true,
+   "prompt": "מה יודפס?",
+   "code": "x = 7\ny = str(x) + \"0\"\nprint(y)\nprint(int(y) + 1)",
+   "answer": "70\n71",
+   "answer_hints": {
+    "7\n8": "`str(x)` הופך את 7 לטקסט, ו־`+ \"0\"` מצמיד אליו אפס: `70`."
+   },
+   "hint": "`input()` מחזיר תמיד טקסט (str), גם כשמקלידים ספרות. כדי לחשב צריך להמיר עם `int(...)`.",
+   "explanation": "`str(7)` הוא הטקסט `\"7\"`, ועם `\"0\"` מקבלים `\"70\"`. `int(\"70\")` הוא המספר 70, ועוד 1 זה 71.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-131",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "output",
+   "core": true,
+   "prompt": "המשתמש מקליד `2.5`. מה יודפס?",
+   "code": "x = float(input())\nprint(x * 2)",
+   "answer": "5.0",
+   "answer_hints": {
+    "5": "`float` הוא מספר עשרוני, ולכן גם התוצאה מודפסת עם נקודה."
+   },
+   "stdin": [
+    "2.5"
+   ],
+   "hint": "`input()` מחזיר תמיד טקסט (str), גם כשמקלידים ספרות. כדי לחשב צריך להמיר עם `int(...)`.",
+   "explanation": "`float(input())` הופך את הקלט למספר עשרוני: 2.5 · 2 = `5.0`.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-132",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "output",
+   "core": true,
+   "prompt": "המשתמש מקליד `9`. מה יודפס?",
+   "code": "n = int(input())\nprint(n // 2, n % 2)",
+   "answer": "4 1",
+   "answer_hints": {
+    "4.5 1": "`//` הוא חילוק שלם: כמה פעמים 2 נכנס ב־9."
+   },
+   "stdin": [
+    "9"
+   ],
+   "hint": "`input()` מחזיר תמיד טקסט (str), גם כשמקלידים ספרות. כדי לחשב צריך להמיר עם `int(...)`.",
+   "explanation": "9 ÷ 2 הוא 4 ושארית 1.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-133",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "mcq",
+   "core": true,
+   "prompt": "המשתמש מקליד `12`. מה הטיפוס של `x`?",
+   "code": "x = input()",
+   "options": [
+    "str",
+    "int",
+    "float",
+    "bool"
+   ],
+   "answer": "str",
+   "code_options": true,
+   "stdin": [
+    "12"
+   ],
+   "hint": "מרכאות או `input()` = str. `int(...)` = מספר שלם.",
+   "explanation": "`input()` מחזיר תמיד טקסט, גם כשמקלידים 12.",
+   "verify": [
+    {
+     "kind": "value",
+     "expr": "type(x).__name__"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-134",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "mcq",
+   "core": true,
+   "prompt": "המשתמש מקליד `12`. מה הטיפוס של `x`?",
+   "code": "x = int(input())",
+   "options": [
+    "str",
+    "int",
+    "float",
+    "bool"
+   ],
+   "answer": "int",
+   "code_options": true,
+   "stdin": [
+    "12"
+   ],
+   "hint": "מרכאות או `input()` = str. `int(...)` = מספר שלם.",
+   "explanation": "`int(...)` הופך את הטקסט שנקלט למספר שלם.",
+   "verify": [
+    {
+     "kind": "value",
+     "expr": "type(x).__name__"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-135",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "mcq",
+   "core": true,
+   "prompt": "מה הטיפוס של `x`?",
+   "code": "x = str(12)",
+   "options": [
+    "str",
+    "int",
+    "float",
+    "bool"
+   ],
+   "answer": "str",
+   "code_options": true,
+   "hint": "מרכאות או `input()` = str. `int(...)` = מספר שלם.",
+   "explanation": "`str(...)` הופך את המספר לטקסט.",
+   "verify": [
+    {
+     "kind": "value",
+     "expr": "type(x).__name__"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-136",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "tf",
+   "core": true,
+   "prompt": "נכון או לא נכון: הקוד מדפיס בדיוק `10`.",
+   "code": "print(\"8\" + \"2\")",
+   "options": [
+    "נכון",
+    "לא נכון"
+   ],
+   "answer": "לא נכון",
+   "hint": "מרכאות = טקסט. `+` בין טקסטים מצמיד, ובין מספרים מחבר.",
+   "explanation": "שני טקסטים מוצמדים: `82`.",
+   "verify": [
+    {
+     "kind": "stdout_claim",
+     "claim": "10"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-137",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "tf",
+   "core": true,
+   "prompt": "נכון או לא נכון: הקוד מדפיס בדיוק `10`.",
+   "code": "print(int(\"8\") + 2)",
+   "options": [
+    "נכון",
+    "לא נכון"
+   ],
+   "answer": "נכון",
+   "hint": "מרכאות = טקסט. `+` בין טקסטים מצמיד, ובין מספרים מחבר.",
+   "explanation": "`int(\"8\")` הוא המספר 8, ו־8 + 2 = 10.",
+   "verify": [
+    {
+     "kind": "stdout_claim",
+     "claim": "10"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-138",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "tf",
+   "core": true,
+   "prompt": "נכון או לא נכון: הקוד מדפיס בדיוק `55`.",
+   "code": "print(str(5) + \"5\")",
+   "options": [
+    "נכון",
+    "לא נכון"
+   ],
+   "answer": "נכון",
+   "hint": "מרכאות = טקסט. `+` בין טקסטים מצמיד, ובין מספרים מחבר.",
+   "explanation": "`str(5)` הופך את המספר לטקסט `\"5\"`, ואז מצמידים עוד `\"5\"`.",
+   "verify": [
+    {
+     "kind": "stdout_claim",
+     "claim": "55"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-139",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "mcq",
+   "core": true,
+   "prompt": "רוצים לקלוט גיל ולחשב איתו (`age + 1`). איזו שורה מתאימה?",
+   "options": [
+    "age = int(input(\"Age: \"))",
+    "age = input(\"Age: \")",
+    "age = int(\"Age: \")",
+    "age = input(int(\"Age: \"))"
+   ],
+   "answer": "age = int(input(\"Age: \"))",
+   "code_options": true,
+   "option_hints": {
+    "age = input(\"Age: \")": "כאן הקלט נשאר טקסט, ו־`age + 1` ייכשל בשגיאה.",
+    "age = int(\"Age: \")": "`int(\"Age: \")` מנסה להמיר את המילים עצמן למספר, ונכשל. אין כאן קליטה מהמשתמש.",
+    "age = input(int(\"Age: \"))": "הסדר הפוך: צריך קודם לקלוט (`input`) ורק אחר כך להמיר (`int`)."
+   },
+   "hint": "צריך גם לקלוט מהמשתמש וגם להמיר למספר.",
+   "explanation": "`int(input(...))`: קודם `input` קולט טקסט, ואז `int` הופך אותו למספר. `int(\"Age: \")` מנסה להפוך את המילה Age למספר, ונכשל.",
+   "verify": [
+    {
+     "kind": "options",
+     "template": "{opt}\nprint(age + 1)",
+     "stdin": [
+      "13"
+     ],
+     "expect": "Age: 14"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-140",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "bug",
+   "core": true,
+   "prompt": "ציד באגים: התוכנית אמורה להדפיס כמה חודשים יש ב־3 שנים (המשתמש מקליד `3`), אבל מודפס `333333333333`. באיזו שורה הבאג?",
+   "lines": [
+    "years = input()",
+    "months = years * 12",
+    "print(months)"
+   ],
+   "answer": 0,
+   "stdin": [
+    "3"
+   ],
+   "hint": "באיזו שורה הערך עדיין טקסט, כשצריך מספר?",
+   "explanation": "`years` הוא טקסט, ו־טקסט כפול 12 חוזר על עצמו 12 פעמים. צריך להמיר את הקלט: `int(input())`.",
+   "verify": [
+    {
+     "kind": "bugline",
+     "fix": "years = int(input())",
+     "expect": "36",
+     "stdin": [
+      "3"
+     ]
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-141",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "bug",
+   "core": true,
+   "prompt": "ציד באגים: התוכנית אמורה להדפיס `Total: 20` (המשתמש מקליד `10`), אבל היא נכשלת בשגיאה. באיזו שורה הבאג?",
+   "lines": [
+    "price = int(input())",
+    "print(\"Total: \" + price * 2)"
+   ],
+   "answer": 1,
+   "stdin": [
+    "10"
+   ],
+   "hint": "באיזו שורה הערך עדיין טקסט, כשצריך מספר?",
+   "explanation": "אי אפשר לחבר טקסט ומספר עם `+`. אפשר להפריד בפסיק: `print(\"Total:\", price * 2)`, או להמיר עם `str(...)`.",
+   "verify": [
+    {
+     "kind": "bugline",
+     "fix": "print(\"Total:\", price * 2)",
+     "expect": "Total: 20",
+     "stdin": [
+      "10"
+     ]
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-142",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "bug",
+   "core": true,
+   "prompt": "ציד באגים: התוכנית אמורה להדפיס את סכום שני המספרים (המשתמש מקליד `2` ו־`3`), אבל מודפס `23`. באיזו שורה הבאג?",
+   "lines": [
+    "a = input()",
+    "b = input()",
+    "print(int(a + b))"
+   ],
+   "answer": 2,
+   "stdin": [
+    "2",
+    "3"
+   ],
+   "hint": "באיזו שורה הערך עדיין טקסט, כשצריך מספר?",
+   "explanation": "`a + b` מחושב לפני `int`, ובין שני טקסטים הוא מצמיד: `\"23\"`. צריך להמיר כל אחד לפני החיבור.",
+   "verify": [
+    {
+     "kind": "bugline",
+     "fix": "print(int(a) + int(b))",
+     "expect": "5",
+     "stdin": [
+      "2",
+      "3"
+     ]
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-143",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "fill",
+   "core": true,
+   "prompt": "המשתמש מקליד את אורך הצלע של ריבוע (6). השלימו כך שיודפס ההיקף, 24.",
+   "code": "side = [[0]](input())\nprint(side * 4)",
+   "stdin": [
+    "6"
+   ],
+   "blanks": [
+    {
+     "options": [
+      "int",
+      "str",
+      "print",
+      "input"
+     ],
+     "answer": "int"
+    }
+   ],
+   "option_hints": {
+    "str": "`input()` כבר מחזיר טקסט. טקסט כפול 4 יחזור על עצמו: `6666`."
+   },
+   "hint": "`input()` מחזיר תמיד טקסט (str), גם כשמקלידים ספרות. כדי לחשב צריך להמיר עם `int(...)`.",
+   "explanation": "`int(input())` הופך את הקלט למספר, ואז 6 · 4 = 24. עם `str` הטקסט היה חוזר על עצמו: `6666`.",
+   "verify": [
+    {
+     "kind": "blanks",
+     "expect": "24",
+     "stdin": [
+      "6"
+     ]
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-144",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "fill",
+   "core": true,
+   "prompt": "התוכנית קולטת אורך (6) ורוחב (4) של מלבן, ומדפיסה את השטח ואת ההיקף. השלימו.",
+   "code": "l = int(input())\nw = int(input())\nprint([[0]])\nprint([[1]])",
+   "stdin": [
+    "6",
+    "4"
+   ],
+   "blanks": [
+    {
+     "options": [
+      "l * w",
+      "l + w",
+      "2 * l * w"
+     ],
+     "answer": "l * w"
+    },
+    {
+     "options": [
+      "2 * (l + w)",
+      "2 * l + w",
+      "l * w * 2"
+     ],
+     "answer": "2 * (l + w)"
+    }
+   ],
+   "option_hints": {
+    "2 * l + w": "בלי סוגריים, הכפל קודם לחיבור: 2 · 6 + 4 = 16."
+   },
+   "hint": "שטח = אורך × רוחב. היקף = 2 × (אורך + רוחב).",
+   "explanation": "השטח הוא 6 · 4 = 24, וההיקף הוא 2 · (6 + 4) = 20. בלי סוגריים, `2 * l + w` מכפיל רק את האורך.",
+   "verify": [
+    {
+     "kind": "blanks",
+     "expect": "24\n20",
+     "stdin": [
+      "6",
+      "4"
+     ]
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-145",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "fill",
+   "core": true,
+   "prompt": "המשתמש מקליד מספר דקות (135). השלימו כך שיודפסו השעות השלמות והדקות שנשארו: `2 15`.",
+   "code": "m = int(input())\nprint(m [[0]] 60, m [[1]] 60)",
+   "stdin": [
+    "135"
+   ],
+   "blanks": [
+    {
+     "options": [
+      "//",
+      "%",
+      "/"
+     ],
+     "answer": "//"
+    },
+    {
+     "options": [
+      "%",
+      "//",
+      "/"
+     ],
+     "answer": "%"
+    }
+   ],
+   "option_hints": {
+    "/": "`/` נותן מספר עשרוני (2.25), ולא שעות שלמות."
+   },
+   "hint": "`//` נותן כמה פעמים 60 נכנס, ו־`%` נותן כמה נשאר.",
+   "explanation": "135 = 2 · 60 + 15. לכן `m // 60` הוא 2, ו־`m % 60` הוא 15.",
+   "verify": [
+    {
+     "kind": "blanks",
+     "expect": "2 15",
+     "stdin": [
+      "135"
+     ]
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-146",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "reverse",
+   "core": true,
+   "prompt": "הנדסה לאחור: איזה קלט יגרום לתוכנית להדפיס `2 3`?",
+   "code": "n = int(input())\nprint(n // 7, n % 7)",
+   "options": [
+    "17",
+    "23",
+    "14",
+    "27"
+   ],
+   "answer": "17",
+   "hint": "נסו כל קלט: הריצו את הקוד בראש. שימו לב אם יש `int`.",
+   "explanation": "רק הקלט `17` נותן `2 3`. בדקו את השאר: הם נותנים פלט אחר.",
+   "verify": [
+    {
+     "kind": "inputs",
+     "expect": "2 3"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-147",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "reverse",
+   "core": true,
+   "prompt": "הנדסה לאחור: איזה קלט יגרום לתוכנית להדפיס `1212`?",
+   "code": "s = input()\nprint(s + s)",
+   "options": [
+    "12",
+    "1212",
+    "24",
+    "6"
+   ],
+   "answer": "12",
+   "hint": "נסו כל קלט: הריצו את הקוד בראש. שימו לב אם יש `int`.",
+   "explanation": "רק הקלט `12` נותן `1212`. בדקו את השאר: הם נותנים פלט אחר.",
+   "verify": [
+    {
+     "kind": "inputs",
+     "expect": "1212"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-148",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "reverse",
+   "core": true,
+   "prompt": "הנדסה לאחור: איזה קלט יגרום לתוכנית להדפיס `15`?",
+   "code": "n = int(input())\nprint(n * 2 + 1)",
+   "options": [
+    "7",
+    "8",
+    "15",
+    "30"
+   ],
+   "answer": "7",
+   "hint": "נסו כל קלט: הריצו את הקוד בראש. שימו לב אם יש `int`.",
+   "explanation": "רק הקלט `7` נותן `15`. בדקו את השאר: הם נותנים פלט אחר.",
+   "verify": [
+    {
+     "kind": "inputs",
+     "expect": "15"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-149",
+   "unit": "REV1",
+   "topic": "REV1.input",
+   "type": "trace",
+   "core": true,
+   "prompt": "טבלת מעקב: מלאו את הערך של המשתנה שמשתנה בכל שורה.",
+   "code": "text = \"275\"\nn = int(text)\nh = n // 100\nr = n % 100\nn = r + h",
+   "vars": [
+    "n",
+    "h",
+    "r"
+   ],
+   "ask": [
+    [
+     2,
+     "n"
+    ],
+    [
+     3,
+     "h"
+    ],
+    [
+     4,
+     "r"
+    ],
+    [
+     5,
+     "n"
+    ]
+   ],
+   "answer": {
+    "2:n": "275",
+    "3:h": "2",
+    "4:r": "75",
+    "5:n": "77"
+   },
+   "hint": "אחרי `int(...)` הטקסט הופך למספר, ואפשר לחשב איתו.",
+   "explanation": "`int(\"275\")` הוא 275. 275 ÷ 100 הוא 2 ושארית 75. בשורה האחרונה 75 + 2 = 77.",
+   "verify": [
+    {
+     "kind": "trace"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-150",
+   "unit": "REV1",
+   "topic": "REV1.cond",
+   "type": "output",
+   "core": true,
+   "prompt": "המשתמש מקליד `12`. מה יודפס?",
+   "code": "n = int(input())\nif n % 3 == 0:\n    print(\"yes\")\nelse:\n    print(\"no\")\nprint(\"done\")",
+   "stdin": [
+    "12"
+   ],
+   "answer": "yes\ndone",
+   "hint": "`if` בודק את התנאי. אם הוא לא מתקיים, נבדק ה־`elif`, ורק אם אף תנאי לא התקיים רץ ה־`else`. השורה האחרונה לא מוזחת, ולכן היא רצה תמיד.",
+   "explanation": "12 % 3 הוא 0, ולכן רץ הענף של if. `done` מודפס בכל מקרה.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-151",
+   "unit": "REV1",
+   "topic": "REV1.cond",
+   "type": "output",
+   "core": true,
+   "prompt": "המשתמש מקליד `10`. מה יודפס?",
+   "code": "n = int(input())\nif n % 3 == 0:\n    print(\"yes\")\nelse:\n    print(\"no\")\nprint(\"done\")",
+   "stdin": [
+    "10"
+   ],
+   "answer": "no\ndone",
+   "hint": "`if` בודק את התנאי. אם הוא לא מתקיים, נבדק ה־`elif`, ורק אם אף תנאי לא התקיים רץ ה־`else`. השורה האחרונה לא מוזחת, ולכן היא רצה תמיד.",
+   "explanation": "10 % 3 הוא 1, ולכן רץ הענף של else. `done` מודפס בכל מקרה.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-152",
+   "unit": "REV1",
+   "topic": "REV1.cond",
+   "type": "output",
+   "core": true,
+   "prompt": "המשתמש מקליד `90` ואחר כך `no`. מה יודפס?",
+   "code": "pts = int(input())\nvip = input()\nif pts > 80 and vip == \"yes\":\n    print(\"gold\")\nelif pts > 80 or vip == \"yes\":\n    print(\"silver\")\nelse:\n    print(\"bronze\")",
+   "stdin": [
+    "90",
+    "no"
+   ],
+   "answer": "silver",
+   "hint": "`if` בודק את התנאי. אם הוא לא מתקיים, נבדק ה־`elif`, ורק אם אף תנאי לא התקיים רץ ה־`else`. `and` צריך ששני התנאים יתקיימו, ו־`or` מסתפק באחד.",
+   "explanation": "90 > 80 מתקיים, אבל vip הוא no, ולכן ה־`and` נכשל. ב־`elif` מספיק תנאי אחד: silver.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-153",
+   "unit": "REV1",
+   "topic": "REV1.cond",
+   "type": "output",
+   "core": true,
+   "prompt": "המשתמש מקליד `70` ואחר כך `no`. מה יודפס?",
+   "code": "pts = int(input())\nvip = input()\nif pts > 80 and vip == \"yes\":\n    print(\"gold\")\nelif pts > 80 or vip == \"yes\":\n    print(\"silver\")\nelse:\n    print(\"bronze\")",
+   "stdin": [
+    "70",
+    "no"
+   ],
+   "answer": "bronze",
+   "hint": "`if` בודק את התנאי. אם הוא לא מתקיים, נבדק ה־`elif`, ורק אם אף תנאי לא התקיים רץ ה־`else`. `and` צריך ששני התנאים יתקיימו, ו־`or` מסתפק באחד.",
+   "explanation": "שני התנאים נכשלים, גם ב־`and` וגם ב־`or`, ולכן רץ ה־`else`: bronze.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
+  },
+  {
+   "id": "REV1-154",
+   "unit": "REV1",
+   "topic": "REV1.cond",
+   "type": "output",
+   "core": true,
+   "prompt": "המשתמש מקליד `85` ואחר כך `yes`. מה יודפס?",
+   "code": "pts = int(input())\nvip = input()\nif pts > 80 and vip == \"yes\":\n    print(\"gold\")\nelif pts > 80 or vip == \"yes\":\n    print(\"silver\")\nelse:\n    print(\"bronze\")",
+   "stdin": [
+    "85",
+    "yes"
+   ],
+   "answer": "gold",
+   "hint": "`if` בודק את התנאי. אם הוא לא מתקיים, נבדק ה־`elif`, ורק אם אף תנאי לא התקיים רץ ה־`else`. `and` צריך ששני התנאים יתקיימו, ו־`or` מסתפק באחד.",
+   "explanation": "שני התנאים מתקיימים, ולכן כבר ה־`if` הראשון רץ: gold. ה־`elif` לא נבדק בכלל.",
+   "verify": [
+    {
+     "kind": "stdout"
+    }
+   ],
+   "lint_unit": "SP04"
   }
  ]
 }

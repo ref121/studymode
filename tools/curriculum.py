@@ -139,7 +139,8 @@ def lint_question(q: dict, rule_name: str | None) -> list[str]:
     if not rule_name:
         return []
     rules = RULES[rule_name]
-    unit_pos = rules["order"].index(q["unit"]) if q["unit"] in rules["order"] else len(rules["order"])
+    unit = q.get("lint_unit", q["unit"])  # a review unit is checked as the last unit it reviews
+    unit_pos = rules["order"].index(unit) if unit in rules["order"] else len(rules["order"])
     used: set[str] = set()
     for src in sources(q):
         try:

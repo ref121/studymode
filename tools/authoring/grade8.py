@@ -10,6 +10,7 @@ from common import Bank
 from g8_sp01_sp02 import sp01, sp02
 from g8_sp03_sp05 import sp03, sp04, sp05
 from g8_extra import extra
+from g8_review import UNIT as REVIEW_UNIT, review
 
 PATH = Path(__file__).resolve().parents[2] / "content" / "grade8-python.json"
 
@@ -42,9 +43,12 @@ for q in samples:
     if q["topic"] == "SP03.input" and q["type"] == "output":
         pass
 bank = Bank()
-for build in (sp01, sp02, sp03, sp04, sp05, extra):
+for build in (sp01, sp02, sp03, sp04, sp05, extra, review):
     build(bank)
-data["units"] = UNITS
+for q in bank.questions:
+    if q["unit"] == REVIEW_UNIT["id"]:
+        q["lint_unit"] = "SP04"  # the review covers SP01-SP04 only
+data["units"] = UNITS + [REVIEW_UNIT]  # the review unit stays last: the app hides it from the course list
 data["questions"] = samples + bank.questions
 PATH.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 print(f"{len(data['questions'])} questions written")
